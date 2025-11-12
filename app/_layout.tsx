@@ -7,7 +7,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Accueil",
+          title: "Ajouter un point d'intérêt",
           tabBarIcon: ({ color }) => (
             <FontAwesome size={24} name="map" color={color} />
           ),

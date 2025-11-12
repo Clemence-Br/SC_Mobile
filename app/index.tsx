@@ -6,12 +6,13 @@ import {
   Image,
   TouchableOpacity,
   Alert,
+  Button,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
-
 export default function Home() {
   const [image, setImage] = useState<string | null>(null);
+  const [comment, setComment] = useState("");
 
   const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -44,8 +45,15 @@ export default function Home() {
 
   return (
     <View style={styles.container}>
-      <Text>Ajouter un nouveau point d'intérêt</Text>
-      <TextInput style={styles.input} placeholder="Votre commentaire" />
+      <Text style={styles.label}>Commentaire</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="Votre commentaire"
+        value={comment}
+        onChangeText={setComment}
+        multiline
+        textAlignVertical="top"
+      />
       <TouchableOpacity
         style={[image ? styles.imageContainer : styles.imagePlaceholder]}
         onPress={() =>
@@ -73,6 +81,12 @@ export default function Home() {
           </Text>
         )}
       </TouchableOpacity>
+      <Button
+        title="Ajouter"
+        onPress={() =>
+          console.log(`Commentaire : ${comment}\n Image : ${image}`)
+        }
+      />
     </View>
   );
 }
@@ -88,13 +102,21 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     width: "80%",
   },
+  label: {
+    fontWeight: "bold",
+    fontSize: 16,
+    alignSelf: "flex-start",
+    marginLeft: "10%",
+  },
   input: {
-    height: 40,
+    height: 100,
     borderColor: "gray",
     borderWidth: 1,
     marginBottom: 12,
     paddingHorizontal: 10,
+    paddingVertical: 8,
     width: "80%",
+    borderRadius: 6,
   },
   imageContainer: {
     marginTop: 20,
