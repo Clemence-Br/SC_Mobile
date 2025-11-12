@@ -1,0 +1,27 @@
+import { Tabs } from "expo-router";
+import { FontAwesome } from "@expo/vector-icons";
+
+export default function TabLayout() {
+  return (
+    <Tabs>
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: "Accueil",
+          tabBarIcon: ({ color }) => (
+            <FontAwesome size={24} name="map" color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="interests"
+        options={{
+          title: "Points d'intérêt",
+          tabBarIcon: ({ color }) => (
+            <FontAwesome size={24} name="list" color={color} />
+          ),
+        }}
+      />
+    </Tabs>
+  );
+}
