@@ -13,8 +13,14 @@ import * as ImagePicker from "expo-image-picker";
 import { useEffect, useState } from "react";
 import { Asset } from "expo-asset";
 import * as FileSystem from "expo-file-system";
-import { LatLng, LeafletView, MapMarker } from "react-native-leaflet-view";
-import { getMarkers } from "../api";
+import { LeafletView, MapMarker } from "react-native-leaflet-view";
+import {
+  formatDataMarkers,
+  getInterestPoints,
+  saveInterestPoint,
+} from "../api";
+import * as Location from "expo-location";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const DEFAULT_LOCATION = {
   latitude: 48.5734053,
@@ -22,13 +28,13 @@ const DEFAULT_LOCATION = {
 };
 
 export default function Home() {
+  const [location, setLocation] = useState<{ lat: number; lng: number } | null>(
+    null
+  );
+
   const [image, setImage] = useState<string | null>(null);
   const [comment, setComment] = useState("");
   const [mapMarkers, setMapMarkers] = useState<MapMarker[]>([]);
-  const [location, setLocation] = useState<LatLng>({
-    lat: DEFAULT_LOCATION.latitude,
-    lng: DEFAULT_LOCATION.longitude,
-  });
 
   const [webViewContent, setWebViewContent] = useState<string | null>(null);
 
@@ -57,15 +63,55 @@ export default function Home() {
     }
   };
 
-  useEffect(() => {
-    const markers = getMarkers();
+  const getCurrentLocation = async () => {
+    const { status } = await Location.requestForegroundPermissionsAsync();
+    if (status !== "granted") {
+      return null;
+    }
+
+    const location = await Location.getCurrentPositionAsync({});
+    setLocation({
+      lat: location.coords.latitude,
+      lng: location.coords.longitude,
+    });
+    return { lat: location.coords.latitude, lng: location.coords.longitude };
+  };
+
+  const loadData = async () => {
+    const currentLocation = location || (await getCurrentLocation());
+    const interestPoints = await getInterestPoints();
+    const markers = formatDataMarkers(interestPoints || []);
     markers.push({
-      position: { lat: location.lat, lng: location.lng },
+      position: {
+        lat: currentLocation?.lat || DEFAULT_LOCATION.latitude,
+        lng: currentLocation?.lng || DEFAULT_LOCATION.longitude,
+      },
       icon: "🔵",
       size: [24, 24],
       title: "Vous êtes ici",
     });
     setMapMarkers(markers);
+  };
+
+  const savePoint = async () => {
+    // Function to save the point of interest
+    console.log("Point saved!");
+
+    await saveInterestPoint({
+      id: "",
+      order: 0,
+      lat: location?.lat || DEFAULT_LOCATION.latitude,
+      lng: location?.lng || DEFAULT_LOCATION.longitude,
+      comment,
+      image: image || "",
+    });
+    setComment("");
+    setImage(null);
+    await loadData();
+  };
+
+  useEffect(() => {
+    loadData();
   }, []);
 
   useEffect(() => {
@@ -109,14 +155,19 @@ export default function Home() {
           overflow: "hidden",
         }}
       >
-        <LeafletView
-          source={{ html: webViewContent }}
-          mapMarkers={mapMarkers}
-          mapCenterPosition={{
-            lat: DEFAULT_LOCATION.latitude,
-            lng: DEFAULT_LOCATION.longitude,
-          }}
-        />
+        {location == null ? (
+          <ActivityIndicator size="large" />
+        ) : (
+          <LeafletView
+            doDebug={false}
+            source={{ html: webViewContent }}
+            mapMarkers={mapMarkers}
+            mapCenterPosition={{
+              lat: location?.lat || DEFAULT_LOCATION.latitude,
+              lng: location?.lng || DEFAULT_LOCATION.longitude,
+            }}
+          />
+        )}
       </View>
       <Text style={styles.label}>Commentaire</Text>
       <TextInput
@@ -154,12 +205,24 @@ export default function Home() {
           </Text>
         )}
       </TouchableOpacity>
-      <Button
-        title="Ajouter"
-        onPress={() =>
-          console.log(`Commentaire : ${comment}\n Image : ${image}`)
-        }
-      />
+      {/* <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "space-between",
+          width: "80%",
+        }}
+      >
+        <Button
+          title="Remove all"
+          onPress={async () => await AsyncStorage.clear()}
+        />
+        <Button
+          title="Log all"
+          onPress={async () => console.log(await getInterestPoints())}
+        />
+        <Button title="Ajouter" onPress={savePoint} />
+      </View> */}
+      <Button title="Ajouter" onPress={savePoint} />
     </View>
   );
 }
@@ -192,7 +255,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   imageContainer: {
-    marginTop: 20,
+    margin: 20,
     width: 200,
     height: 200,
     borderWidth: 2,
@@ -205,7 +268,7 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
   imagePlaceholder: {
-    marginTop: 20,
+    margin: 20,
     width: 200,
     height: 200,
     borderWidth: 2,
