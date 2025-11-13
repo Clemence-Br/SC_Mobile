@@ -7,12 +7,30 @@ import {
   TouchableOpacity,
   Alert,
   Button,
+  ActivityIndicator,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Asset } from "expo-asset";
+import * as FileSystem from "expo-file-system";
+import { LatLng, LeafletView, MapMarker } from "react-native-leaflet-view";
+import { getMarkers } from "../api";
+
+const DEFAULT_LOCATION = {
+  latitude: 48.5734053,
+  longitude: 7.7521113,
+};
+
 export default function Home() {
   const [image, setImage] = useState<string | null>(null);
   const [comment, setComment] = useState("");
+  const [mapMarkers, setMapMarkers] = useState<MapMarker[]>([]);
+  const [location, setLocation] = useState<LatLng>({
+    lat: DEFAULT_LOCATION.latitude,
+    lng: DEFAULT_LOCATION.longitude,
+  });
+
+  const [webViewContent, setWebViewContent] = useState<string | null>(null);
 
   const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -23,7 +41,6 @@ export default function Home() {
     });
 
     if (!result.canceled) {
-      console.log(result.assets[0].uri);
       setImage(result.assets[0].uri);
     }
   };
@@ -35,16 +52,72 @@ export default function Home() {
       quality: 1,
     });
 
-    console.log(result);
-
     if (!result.canceled) {
-      console.log(result.assets[0].uri);
       setImage(result.assets[0].uri);
     }
   };
 
+  useEffect(() => {
+    const markers = getMarkers();
+    markers.push({
+      position: { lat: location.lat, lng: location.lng },
+      icon: "🔵",
+      size: [24, 24],
+      title: "Vous êtes ici",
+    });
+    setMapMarkers(markers);
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadHtml = async () => {
+      try {
+        const path = require("../assets/leaflet.html");
+        const asset = Asset.fromModule(path);
+        await asset.downloadAsync();
+        const file = new FileSystem.File(asset.localUri!);
+        const htmlContent = await file.text();
+
+        if (isMounted) {
+          setWebViewContent(htmlContent);
+        }
+      } catch (error) {
+        Alert.alert("Error loading HTML", JSON.stringify(error));
+        console.error("Error loading HTML:", error);
+      }
+    };
+
+    loadHtml();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  if (!webViewContent) {
+    return <ActivityIndicator size="large" />;
+  }
+
   return (
     <View style={styles.container}>
+      <View
+        style={{
+          height: 300,
+          width: 300,
+          borderRadius: 8,
+          overflow: "hidden",
+        }}
+      >
+        <LeafletView
+          source={{ html: webViewContent }}
+          mapMarkers={mapMarkers}
+          mapCenterPosition={{
+            lat: DEFAULT_LOCATION.latitude,
+            lng: DEFAULT_LOCATION.longitude,
+          }}
+        />
+      </View>
       <Text style={styles.label}>Commentaire</Text>
       <TextInput
         style={styles.input}
