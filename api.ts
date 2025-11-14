@@ -18,23 +18,31 @@ export const formatDataMarkers = (
 export const getInterestPoints = async () => {
   try {
     const jsonValue = await AsyncStorage.getItem("interestPoints");
-    const jsonParse = jsonValue != null ? JSON.parse(jsonValue) : null;
+    const jsonParse = jsonValue != null ? JSON.parse(jsonValue) : [];
     console.log(jsonParse);
-    return jsonParse as InterestPoint[] | null;
+    return jsonParse as InterestPoint[];
   } catch (e) {
     console.error("Error reading interest points from storage", e);
     return null;
   }
 };
 
+export const setInterestPoints = async (points: InterestPoint[]) => {
+  try {
+    const jsonValue = JSON.stringify(points);
+    await AsyncStorage.setItem("interestPoints", jsonValue);
+  } catch (e) {
+    console.error("Error saving interest points to storage", e);
+  }
+};
+
 export const saveInterestPoint = async (point: InterestPoint) => {
   try {
     const existingPoints = (await getInterestPoints()) || [];
-    const order = existingPoints.length;
+    const order = existingPoints.length + 1;
     const pointWithId = { ...point, id: Crypto.randomUUID(), order };
     existingPoints.push(pointWithId);
-    const jsonValue = JSON.stringify(existingPoints);
-    await AsyncStorage.setItem("interestPoints", jsonValue);
+    await setInterestPoints(existingPoints);
   } catch (e) {
     console.error("Error saving interest point to storage", e);
   }

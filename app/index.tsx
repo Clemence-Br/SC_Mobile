@@ -205,7 +205,7 @@ export default function Home() {
           </Text>
         )}
       </TouchableOpacity>
-      {/* <View
+      <View
         style={{
           flexDirection: "row",
           justifyContent: "space-between",
@@ -221,8 +221,8 @@ export default function Home() {
           onPress={async () => console.log(await getInterestPoints())}
         />
         <Button title="Ajouter" onPress={savePoint} />
-      </View> */}
-      <Button title="Ajouter" onPress={savePoint} />
+      </View>
+      {/* <Button title="Ajouter" onPress={savePoint} /> */}
     </View>
   );
 }
