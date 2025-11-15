@@ -18,7 +18,7 @@ import {
   formatDataMarkers,
   getInterestPoints,
   saveInterestPoint,
-} from "../api";
+} from "../../api";
 import * as Location from "expo-location";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -119,7 +119,7 @@ export default function Home() {
 
     const loadHtml = async () => {
       try {
-        const path = require("../assets/leaflet.html");
+        const path = require("../../assets/leaflet.html");
         const asset = Asset.fromModule(path);
         await asset.downloadAsync();
         const file = new FileSystem.File(asset.localUri!);
@@ -205,6 +205,7 @@ export default function Home() {
           </Text>
         )}
       </TouchableOpacity>
+
       <View
         style={{
           flexDirection: "row",
@@ -222,6 +223,7 @@ export default function Home() {
         />
         <Button title="Ajouter" onPress={savePoint} />
       </View>
+
       {/* <Button title="Ajouter" onPress={savePoint} /> */}
     </View>
   );
