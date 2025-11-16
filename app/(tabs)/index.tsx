@@ -8,6 +8,7 @@ import {
   Alert,
   Button,
   ActivityIndicator,
+  ScrollView,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { useEffect, useState } from "react";
@@ -146,86 +147,88 @@ export default function Home() {
   }
 
   return (
-    <View style={styles.container}>
-      <View
-        style={{
-          height: 300,
-          width: 300,
-          borderRadius: 8,
-          overflow: "hidden",
-        }}
-      >
-        {location == null ? (
-          <ActivityIndicator size="large" />
-        ) : (
-          <LeafletView
-            doDebug={false}
-            source={{ html: webViewContent }}
-            mapMarkers={mapMarkers}
-            mapCenterPosition={{
-              lat: location?.lat || DEFAULT_LOCATION.latitude,
-              lng: location?.lng || DEFAULT_LOCATION.longitude,
-            }}
-          />
-        )}
-      </View>
-      <Text style={styles.label}>Commentaire</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="Votre commentaire"
-        value={comment}
-        onChangeText={setComment}
-        multiline
-        textAlignVertical="top"
-      />
-      <TouchableOpacity
-        style={[image ? styles.imageContainer : styles.imagePlaceholder]}
-        onPress={() =>
-          Alert.alert(
-            "Choisir une image",
-            "Que souhaitez-vous faire ?",
-            [
-              { text: "Annuler", style: "cancel" },
-              { text: "Prendre une photo", onPress: takePhoto },
-              { text: "Choisir dans la galerie", onPress: pickImage },
-            ],
-            { cancelable: true }
-          )
-        }
-      >
-        {image ? (
-          <Image
-            source={{ uri: image }}
-            resizeMode="cover"
-            style={styles.image}
-          />
-        ) : (
-          <Text style={{ color: "#999", textAlign: "center" }}>
-            Appuyez pour ajouter une image
-          </Text>
-        )}
-      </TouchableOpacity>
+    <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
+      <View style={styles.container}>
+        <View
+          style={{
+            height: 300,
+            width: 300,
+            borderRadius: 8,
+            overflow: "hidden",
+          }}
+        >
+          {location == null ? (
+            <ActivityIndicator size="large" />
+          ) : (
+            <LeafletView
+              doDebug={false}
+              source={{ html: webViewContent }}
+              mapMarkers={mapMarkers}
+              mapCenterPosition={{
+                lat: location?.lat || DEFAULT_LOCATION.latitude,
+                lng: location?.lng || DEFAULT_LOCATION.longitude,
+              }}
+            />
+          )}
+        </View>
+        <Text style={styles.label}>Commentaire</Text>
+        <TextInput
+          style={styles.input}
+          placeholder="Votre commentaire"
+          value={comment}
+          onChangeText={setComment}
+          multiline
+          textAlignVertical="top"
+        />
+        <TouchableOpacity
+          style={[image ? styles.imageContainer : styles.imagePlaceholder]}
+          onPress={() =>
+            Alert.alert(
+              "Choisir une image",
+              "Que souhaitez-vous faire ?",
+              [
+                { text: "Annuler", style: "cancel" },
+                { text: "Prendre une photo", onPress: takePhoto },
+                { text: "Choisir dans la galerie", onPress: pickImage },
+              ],
+              { cancelable: true }
+            )
+          }
+        >
+          {image ? (
+            <Image
+              source={{ uri: image }}
+              resizeMode="cover"
+              style={styles.image}
+            />
+          ) : (
+            <Text style={{ color: "#999", textAlign: "center" }}>
+              Appuyez pour ajouter une image
+            </Text>
+          )}
+        </TouchableOpacity>
 
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          width: "80%",
-        }}
-      >
-        <Button
-          title="Remove all"
-          onPress={async () => await AsyncStorage.clear()}
-        />
-        <Button
-          title="Log all"
-          onPress={async () => console.log(await getInterestPoints())}
-        />
+        {/* <View
+          style={{
+            flexDirection: "row",
+            justifyContent: "space-between",
+            width: "80%",
+          }}
+        >
+          <Button
+            title="Remove all"
+            onPress={async () => await AsyncStorage.clear()}
+          />
+          <Button
+            title="Log all"
+            onPress={async () => console.log(await getInterestPoints())}
+          />
+          <Button title="Ajouter" onPress={savePoint} />
+        </View> */}
+
         <Button title="Ajouter" onPress={savePoint} />
       </View>
-
-      {/* <Button title="Ajouter" onPress={savePoint} /> */}
-    </View>
+    </ScrollView>
   );
 }
 
