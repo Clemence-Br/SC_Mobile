@@ -30,6 +30,15 @@ export default function TabLayout() {
           }}
         />
         <Tabs.Screen
+          name="test_map"
+          options={{
+            title: "Test Map",
+            tabBarIcon: ({ color }) => (
+              <FontAwesome size={24} name="map" color={color} />
+            ),
+          }}
+        />
+        <Tabs.Screen
           name="interests"
           options={{
             title: "Points d'intérêt",

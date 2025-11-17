@@ -21,7 +21,6 @@ import {
   saveInterestPoint,
 } from "../../api";
 import * as Location from "expo-location";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const DEFAULT_LOCATION = {
   latitude: 48.5734053,
