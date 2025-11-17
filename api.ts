@@ -1,7 +1,8 @@
 import { MapMarker } from "react-native-leaflet-view";
-import { InterestPoint } from "./types";
+import { InterestPoint, InterestPointForUpload } from "./types";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Crypto from "expo-crypto";
+import { File } from "expo-file-system";
 
 export const formatDataMarkers = (
   interestPoints: InterestPoint[]
@@ -13,6 +14,37 @@ export const formatDataMarkers = (
     title: `Marqueur ${point.order}`,
   }));
   return markers;
+};
+
+const formatDataForUpload = async (
+  interestPoints: InterestPoint[]
+): Promise<InterestPointForUpload[]> => {
+  const formattedPoints = await Promise.all(
+    interestPoints.map(async (point: InterestPoint) => {
+      let imageBase64 = "";
+      if (point.image) {
+        try {
+          // Crée une instance File à partir de l'URI retournée par le picker (file://...)
+          const file = new File(point.image);
+          if (file.exists) {
+            imageBase64 = "data:image/jpeg;base64," + (await file.base64());
+            console.log("Image base64 length:", imageBase64.length);
+          } else {
+            console.warn("File does not exist:", point.image);
+          }
+        } catch (error) {
+          console.error("Error reading image with new File API:", error);
+        }
+      }
+      return {
+        posX: point.lat,
+        posY: point.lng,
+        comment: point.comment,
+        imageBase64: imageBase64,
+      };
+    })
+  );
+  return formattedPoints;
 };
 
 export const getInterestPoints = async () => {
@@ -45,5 +77,66 @@ export const saveInterestPoint = async (point: InterestPoint) => {
     await setInterestPoints(existingPoints);
   } catch (e) {
     console.error("Error saving interest point to storage", e);
+  }
+};
+
+const testImportService = async (
+  ip: string,
+  port: number,
+  timeoutMs: number = 3000
+) => {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    console.log(`Testing import service at http://${ip}:${port}/test`);
+    const response = await fetch(`http://${ip}:${port}/test`, {
+      signal: controller.signal,
+    });
+    clearTimeout(timeoutId);
+    if (!response.ok) return false;
+    const data = await response.text();
+    return data === "stras_code_test_ok";
+  } catch (error: any) {
+    return false;
+  }
+};
+
+export const testImportList = async (
+  ipAddresses: string[],
+  port: number
+): Promise<string | null> => {
+  for (const ip of ipAddresses) {
+    try {
+      const isCorrect = await testImportService(ip, port);
+      if (isCorrect) {
+        console.log(`Import service found at http://${ip}:${port}`);
+        return `http://${ip}:${port}`;
+      }
+    } catch (e) {
+      // ignore and continue with next IP
+    }
+  }
+  return null;
+};
+
+export const sendInterestPoints = async (
+  baseUrl: string,
+  projetctId: string,
+  interestPoints: InterestPoint[]
+): Promise<boolean> => {
+  try {
+    console.log(`Sending interest points to ${baseUrl}/push/${projetctId}`);
+    const formattedData = await formatDataForUpload(interestPoints);
+    const response = await fetch(`${baseUrl}/push/${projetctId}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(formattedData),
+    });
+    return response.ok;
+  } catch (e) {
+    console.error("Error sending interest points:", e);
+    return false;
   }
 };

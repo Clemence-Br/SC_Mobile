@@ -1,12 +1,12 @@
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import React, { useCallback, useEffect, useState } from "react";
-import { InterestPoint } from "../types";
+import { InterestPoint } from "../../types";
 import DraggableFlatList, {
   RenderItemParams,
   ScaleDecorator,
   DragEndParams,
 } from "react-native-draggable-flatlist";
-import { getInterestPoints, setInterestPoints } from "../api";
+import { getInterestPoints, setInterestPoints } from "../../api";
 import { useFocusEffect } from "expo-router";
 
 export default function Interests() {

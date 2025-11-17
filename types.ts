@@ -6,3 +6,10 @@ export type InterestPoint = {
   comment: string;
   image: string;
 };
+
+export type InterestPointForUpload = {
+  posX: number;
+  posY: number;
+  comment: string;
+  imageBase64: string;
+};
