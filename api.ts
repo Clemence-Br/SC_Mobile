@@ -40,7 +40,7 @@ const formatDataForUpload = async (
         posX: point.lat,
         posY: point.lng,
         comment: point.comment,
-        imageBase64: imageBase64,
+        imagesBase64: [imageBase64],
       };
     })
   );

@@ -1,26 +1,12 @@
-import {
-  View,
-  Text,
-  StyleSheet,
-  TextInput,
-  Image,
-  TouchableOpacity,
-  Alert,
-  Button,
-  ActivityIndicator,
-  ScrollView,
-} from "react-native";
-import * as ImagePicker from "expo-image-picker";
 import { useEffect, useState } from "react";
-import { Asset } from "expo-asset";
-import * as FileSystem from "expo-file-system";
-import { LeafletView, MapMarker } from "react-native-leaflet-view";
-import {
-  formatDataMarkers,
-  getInterestPoints,
-  saveInterestPoint,
-} from "../../api";
+import * as ImagePicker from "expo-image-picker";
+import { Camera, MapView, PointAnnotation, UserLocation } from "@maplibre/maplibre-react-native";
+import { StyleSheet, View, Text, ActivityIndicator, TextInput, TouchableOpacity, Image, Alert, Button } from "react-native";
+import { useAssets } from "expo-asset";
 import * as Location from "expo-location";
+import { InterestPoint } from "../../types";
+import { getInterestPoints, saveInterestPoint } from "../../api";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const DEFAULT_LOCATION = {
   latitude: 48.5734053,
@@ -28,15 +14,15 @@ const DEFAULT_LOCATION = {
 };
 
 export default function Home() {
+  const [image, setImage] = useState<string | null>(null);
+  const [comment, setComment] = useState("");
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(
     null
   );
+  
+  const [assets] = useAssets([require("../../assets/tiles/map_strasbourg.mbtiles")]);
 
-  const [image, setImage] = useState<string | null>(null);
-  const [comment, setComment] = useState("");
-  const [mapMarkers, setMapMarkers] = useState<MapMarker[]>([]);
-
-  const [webViewContent, setWebViewContent] = useState<string | null>(null);
+  const [mapMarkers, setMapMarkers] = useState<Omit<InterestPoint, "image" | "comment" | "order">[]>([]);
 
   const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -45,7 +31,7 @@ export default function Home() {
       aspect: [1, 1],
       quality: 1,
     });
-
+  
     if (!result.canceled) {
       setImage(result.assets[0].uri);
     }
@@ -57,46 +43,31 @@ export default function Home() {
       aspect: [1, 1],
       quality: 1,
     });
-
+  
     if (!result.canceled) {
       setImage(result.assets[0].uri);
     }
   };
 
   const getCurrentLocation = async () => {
-    const { status } = await Location.requestForegroundPermissionsAsync();
-    if (status !== "granted") {
-      return null;
+    let { status } = await Location.requestForegroundPermissionsAsync();
+    if (status !== 'granted') {
+      console.log('Permission to access location was denied');
+      return;
     }
 
-    const location = await Location.getCurrentPositionAsync({});
+    let loc = await Location.getCurrentPositionAsync({});
     setLocation({
-      lat: location.coords.latitude,
-      lng: location.coords.longitude,
+      lat: loc.coords.latitude,
+      lng: loc.coords.longitude
     });
-    return { lat: location.coords.latitude, lng: location.coords.longitude };
-  };
-
-  const loadData = async () => {
-    const currentLocation = location || (await getCurrentLocation());
-    const interestPoints = await getInterestPoints();
-    const markers = formatDataMarkers(interestPoints || []);
-    markers.push({
-      position: {
-        lat: currentLocation?.lat || DEFAULT_LOCATION.latitude,
-        lng: currentLocation?.lng || DEFAULT_LOCATION.longitude,
-      },
-      icon: "🔵",
-      size: [24, 24],
-      title: "Vous êtes ici",
-    });
-    setMapMarkers(markers);
+    return { lat: loc.coords.latitude, lng: loc.coords.longitude };
   };
 
   const savePoint = async () => {
     // Function to save the point of interest
     console.log("Point saved!");
-
+  
     await saveInterestPoint({
       id: "",
       order: 0,
@@ -110,137 +81,234 @@ export default function Home() {
     await loadData();
   };
 
+  const loadData = async () => {
+    const currentLocation = location || (await getCurrentLocation());
+    if (!currentLocation) {
+      console.log('Current location is undefined');
+      return;
+    }
+
+    const interestPoints = (await getInterestPoints()) || [];
+    console.log("Interest Points:", interestPoints);
+    setMapMarkers(interestPoints);
+  }
+
   useEffect(() => {
     loadData();
   }, []);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    const loadHtml = async () => {
-      try {
-        const path = require("../../assets/leaflet.html");
-        const asset = Asset.fromModule(path);
-        await asset.downloadAsync();
-        const file = new FileSystem.File(asset.localUri!);
-        const htmlContent = await file.text();
-
-        if (isMounted) {
-          setWebViewContent(htmlContent);
-        }
-      } catch (error) {
-        Alert.alert("Error loading HTML", JSON.stringify(error));
-        console.error("Error loading HTML:", error);
-      }
-    };
-
-    loadHtml();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  if (!webViewContent) {
-    return <ActivityIndicator size="large" />;
+  
+  if(!assets?.[0].localUri) {
+    return null;
   }
 
   return (
-    <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
-      <View style={styles.container}>
-        <View
-          style={{
-            height: 300,
-            width: 300,
-            borderRadius: 8,
-            overflow: "hidden",
+    <View style={styles.container}>
+      <View style={styles.mapContainer}>
+        <MapView
+          style={{ height: 300, width: 300, borderColor: '#000', borderWidth: 1 }}
+          mapStyle={{
+            name: "MapLibre",
+            version: 8,
+            glyphs: "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf",
+            sources: {
+              mbtiles: {
+                url: assets[0].localUri.replace("file://", "mbtiles://"),
+                type: "vector",
+              },
+            },
+            layers: [
+              {
+                id: "background",
+                type: "background",
+                paint: {
+                  "background-color": "#f8f4f0", // Une couleur de fond plus neutre
+                },
+              },
+              {
+                id: "land",
+                type: "fill",
+                source: "mbtiles",
+                "source-layer": "land",
+                paint: {
+                  "fill-color": "#f8f4f0",
+                },
+              },
+              {
+                id: "water_polygons",
+                type: "fill",
+                source: "mbtiles",
+                "source-layer": "water_polygons",
+                paint: {
+                  "fill-color": "#a0c8f0", // Couleur pour l'eau
+                },
+              },
+              {
+                id: "boundaries",
+                type: "line",
+                source: "mbtiles",
+                "source-layer": "boundaries",
+                paint: {
+                  "line-color": "#a9a9a9",
+                  "line-dasharray": [2, 2],
+                },
+              },
+              {
+                id: "streets",
+                type: "line",
+                source: "mbtiles",
+                "source-layer": "streets",
+                paint: {
+                  "line-color": "#d4d4d4",
+                  "line-width": 1.5,
+                },
+              },
+              {
+                id: "buildings",
+                type: "fill",
+                source: "mbtiles",
+                "source-layer": "buildings",
+                minzoom: 14, // N'afficher les bâtiments qu'à partir du zoom 14
+                paint: {
+                  "fill-color": "#dcdcdc",
+                  "fill-outline-color": "#c0c0c0",
+                },
+              },
+              {
+                id: "pois",
+                type: "symbol",
+                source: "mbtiles",
+                "source-layer": "pois",
+                minzoom: 16,
+                layout: {
+                  "text-field": ["get", "name"],
+                  "text-size": 10,
+                  "text-anchor": "top",
+                  "text-offset": [0, 0.5],
+                },
+                paint: {
+                  "text-color": "#666",
+                  "text-halo-color": "#fff",
+                  "text-halo-width": 0.5,
+                },
+              },
+              {
+                id: "street_labels",
+                type: "symbol",
+                source: "mbtiles",
+                "source-layer": "street_labels",
+                minzoom: 15,
+                layout: {
+                  "symbol-placement": "line",
+                  "text-field": ["get", "name"],
+                  "text-size": 10,
+                },
+                paint: {
+                  "text-color": "#767676",
+                  "text-halo-color": "#fff",
+                  "text-halo-width": 1,
+                },
+              },
+              {
+                id: "place_labels",
+                type: "symbol", // Utiliser 'symbol' pour le texte
+                source: "mbtiles",
+                "source-layer": "place_labels",
+                layout: {
+                  "text-field": ["get", "name"], // Affiche le contenu du champ 'name'
+                  "text-size": 12,
+                },
+                paint: {
+                  "text-color": "#333333",
+                  "text-halo-color": "#ffffff",
+                  "text-halo-width": 1,
+                },
+              },
+            ],
           }}
         >
-          {location == null ? (
+          <Camera zoomLevel={16} centerCoordinate={[location ? location.lng : DEFAULT_LOCATION.longitude, location ? location.lat : DEFAULT_LOCATION.latitude]} />
+          <UserLocation />
+          {location && mapMarkers.map((loc, index) => 
+            <PointAnnotation key={loc.id} id={loc.id} coordinate={[loc.lng, loc.lat]} anchor={{ x: 0.5, y: 1 }} onSelected={() => console.log(`Test ${loc.lng}, ${loc.lat}`)}>
+              <Text style={styles.markerEmoji}>📍</Text>
+            </PointAnnotation>
+          )}
+        </MapView>
+        {!location && (
+          <View style={styles.loadingOverlay}>
+            <Text>Chargement de la localisation</Text>
             <ActivityIndicator size="large" />
-          ) : (
-            <LeafletView
-              doDebug={false}
-              source={{ html: webViewContent }}
-              mapMarkers={mapMarkers}
-              mapCenterPosition={{
-                lat: location?.lat || DEFAULT_LOCATION.latitude,
-                lng: location?.lng || DEFAULT_LOCATION.longitude,
-              }}
-            />
-          )}
-        </View>
-        <Text style={styles.label}>Commentaire</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Votre commentaire"
-          value={comment}
-          onChangeText={setComment}
-          multiline
-          textAlignVertical="top"
+          </View>
+        )}
+      </View>
+      <Text style={styles.label}>Commentaire</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="Votre commentaire"
+        placeholderTextColor="#999"
+        value={comment}
+        onChangeText={setComment}
+        multiline
+        textAlignVertical="top"
+      />
+      <TouchableOpacity
+        style={[image ? styles.imageContainer : styles.imagePlaceholder]}
+        onPress={() =>
+          Alert.alert(
+            "Choisir une image",
+            "Que souhaitez-vous faire ?",
+            [
+              { text: "Annuler", style: "cancel" },
+              { text: "Prendre une photo", onPress: takePhoto },
+              { text: "Choisir dans la galerie", onPress: pickImage },
+            ],
+            { cancelable: true }
+          )
+        }
+      >
+        {image ? (
+          <Image
+            source={{ uri: image }}
+            resizeMode="cover"
+            style={styles.image}
+          />
+        ) : (
+          <Text style={{ color: "#999", textAlign: "center" }}>
+            Appuyez pour ajouter une image
+          </Text>
+        )}
+      </TouchableOpacity>
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "space-between",
+          width: "80%",
+        }}
+      >
+        <Button
+          title="Remove all"
+          onPress={async () => await AsyncStorage.clear()}
         />
-        <TouchableOpacity
-          style={[image ? styles.imageContainer : styles.imagePlaceholder]}
-          onPress={() =>
-            Alert.alert(
-              "Choisir une image",
-              "Que souhaitez-vous faire ?",
-              [
-                { text: "Annuler", style: "cancel" },
-                { text: "Prendre une photo", onPress: takePhoto },
-                { text: "Choisir dans la galerie", onPress: pickImage },
-              ],
-              { cancelable: true }
-            )
-          }
-        >
-          {image ? (
-            <Image
-              source={{ uri: image }}
-              resizeMode="cover"
-              style={styles.image}
-            />
-          ) : (
-            <Text style={{ color: "#999", textAlign: "center" }}>
-              Appuyez pour ajouter une image
-            </Text>
-          )}
-        </TouchableOpacity>
-
-        {/* <View
-          style={{
-            flexDirection: "row",
-            justifyContent: "space-between",
-            width: "80%",
-          }}
-        >
-          <Button
-            title="Remove all"
-            onPress={async () => await AsyncStorage.clear()}
-          />
-          <Button
-            title="Log all"
-            onPress={async () => console.log(await getInterestPoints())}
-          />
-          <Button title="Ajouter" onPress={savePoint} />
-        </View> */}
-
+        <Button
+          title="Log all"
+          onPress={async () => console.log(await getInterestPoints())}
+        />
         <Button title="Ajouter" onPress={savePoint} />
       </View>
-    </ScrollView>
-  );
+      {/*<Button title="Ajouter" onPress={savePoint} /> */}
+    </View>
+  )
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  buttonContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    width: "80%",
+  mapContainer: {
+    height: 300,
+    width: 300,
   },
   label: {
     fontWeight: "bold",
@@ -287,5 +355,14 @@ const styles = StyleSheet.create({
   image: {
     width: 200,
     height: 200,
+  },
+  loadingOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(255, 255, 255, 0.7)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  markerEmoji: {
+    fontSize: 24,
   },
 });
