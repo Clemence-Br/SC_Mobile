@@ -11,5 +11,5 @@ export type InterestPointForUpload = {
   posX: number;
   posY: number;
   comment: string;
-  imageBase64: string;
+  imagesBase64: string[];
 };
