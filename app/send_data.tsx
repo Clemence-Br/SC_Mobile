@@ -1,13 +1,20 @@
 import { View, Text, Button, StyleSheet, Alert } from "react-native";
-import { CameraView } from "expo-camera";
-import { useState } from "react";
+import { CameraView, useCameraPermissions } from "expo-camera";
+import { useEffect, useState } from "react";
 import { getInterestPoints, sendInterestPoints, testImportList } from "../api";
-import { Redirect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 
 export default function SendData() {
   const router = useRouter();
+  const [permission, requestPermission] = useCameraPermissions();
   const [isScanning, setIsScanning] = useState(true);
   const [isTransmitting, setIsTransmitting] = useState(false);
+
+  useEffect(() => {
+    if (!permission?.granted) {
+      requestPermission();
+    }
+  }, [permission]);
 
   const sendData = async (
     ipAddresses: string[],
@@ -139,6 +146,7 @@ export default function SendData() {
           barcodeScannerSettings={{
             barcodeTypes: ["qr"],
           }}
+          facing="back"
           onBarcodeScanned={handleQRCodeScanned}
         />
       )}
