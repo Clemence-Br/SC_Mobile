@@ -16,6 +16,8 @@ const DEFAULT_LOCATION = {
 export default function Home() {
   const [images, setImages] = useState<string[]>([]);
   const [comment, setComment] = useState("");
+
+  const [hasLocationPermission, setHasLocationPermission] = useState(false);
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(
     null
   );
@@ -67,8 +69,11 @@ export default function Home() {
     const { status } = await Location.requestForegroundPermissionsAsync();
     if (status !== 'granted') {
       console.log('Permission to access location was denied');
+      setHasLocationPermission(false);
       return;
     }
+
+    setHasLocationPermission(true);
 
     const loc = await Location.getCurrentPositionAsync({});
     setLocation({
@@ -247,7 +252,7 @@ export default function Home() {
           }}
         >
           <Camera zoomLevel={16} centerCoordinate={[location ? location.lng : DEFAULT_LOCATION.longitude, location ? location.lat : DEFAULT_LOCATION.latitude]} />
-          <UserLocation />
+          {hasLocationPermission && <UserLocation />}
           {location && mapMarkers.map((loc, index) => 
             <PointAnnotation key={loc.id} id={loc.id} coordinate={[loc.lng, loc.lat]} anchor={{ x: 0.5, y: 1 }}>
               <Text style={styles.markerEmoji}>📍</Text>

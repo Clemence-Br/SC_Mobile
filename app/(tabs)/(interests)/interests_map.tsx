@@ -6,6 +6,7 @@ import { getInterestPoints, deleteInterestPoints } from '../../../api';
 import { Camera, MapView, PointAnnotation, UserLocation } from "@maplibre/maplibre-react-native";
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome } from "@expo/vector-icons";
+import * as Location from "expo-location";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import OpenMapButon from '../../../components/openMapButon';
 
@@ -17,9 +18,25 @@ const DEFAULT_LOCATION = {
 export default function InterestsMap() {
   const [assets] = useAssets([require("../../../assets/tiles/map_strasbourg.mbtiles")]);
 
+  const [hasLocationPermission, setHasLocationPermission] = useState(false);
+
   const [mapMarkers, setMapMarkers] = useState<Omit<InterestPoint, "image" | "comment">[]>([]);
 
   const [selectedPoint, setSelectedPoint] = useState<Omit<InterestPoint, "image" | "comment"> | null>(null);
+
+  const loadLocationPermission = async () => {
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status === 'granted') {
+        setHasLocationPermission(true);
+      } else {
+        setHasLocationPermission(false);
+      }
+    } catch (error) {
+      console.error("Error requesting location permission:", error);
+      setHasLocationPermission(false);
+    }
+  }
 
   const loadData = async () => {
     const interestPoints = (await getInterestPoints()) || [];
@@ -72,6 +89,7 @@ export default function InterestsMap() {
   };
 
   useEffect(() => {
+    loadLocationPermission();
     loadData();
   }, []);
 
@@ -217,7 +235,7 @@ export default function InterestsMap() {
             selectedPoint ? selectedPoint.lat : DEFAULT_LOCATION.latitude,
           ]}
         />
-        <UserLocation />
+        {hasLocationPermission && <UserLocation />}
         {mapMarkers.map((loc, index) => (
           <PointAnnotation
             key={loc.id}
