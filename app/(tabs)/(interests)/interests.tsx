@@ -43,7 +43,7 @@ export default function Interests() {
 
   useEffect(() => {
     const loadData = async () => {
-      const data = await getInterestPoints();
+      const data = await getInterestPoints() || [];
       setData(data);
     };
 
@@ -53,7 +53,7 @@ export default function Interests() {
   useFocusEffect(
     useCallback(() => {
       const loadData = async () => {
-        const data = await getInterestPoints();
+        const data = await getInterestPoints() || [];
         setData(data);
       };
 

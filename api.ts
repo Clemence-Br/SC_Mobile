@@ -21,25 +21,33 @@ const formatDataForUpload = async (
 ): Promise<InterestPointForUpload[]> => {
   const formattedPoints = await Promise.all(
     interestPoints.map(async (point: InterestPoint) => {
-      let imageBase64 = "";
-      if (point.image) {
-        try {
-          // Crée une instance File à partir de l'URI retournée par le picker (file://...)
-          const file = new File(point.image);
-          if (file.exists) {
-            imageBase64 = "data:image/jpeg;base64," + (await file.base64());
-          } else {
-            console.warn("File does not exist:", point.image);
+      const imagesBase64: string[] = [];
+      if (point.images && point.images.length > 0) {
+        const imagesPromises = point.images.map(async (imageUri: string) => {
+          try {
+            const file = new File(imageUri);
+            if (file.exists) {
+              console.log("Image file exists:", imageUri);
+              const base64Data = await file.base64();
+              imagesBase64.push("data:image/jpeg;base64," + base64Data);
+            } else {
+              console.warn("File does not exist:", imageUri);
+            }
+          } catch (e) {
+            console.error(
+              `Error reading image file at ${imageUri} for interest point ${point.id}:`,
+              e
+            );
           }
-        } catch (error) {
-          console.error("Error reading image with new File API:", error);
-        }
+        });
+        await Promise.all(imagesPromises);
       }
+      console.log(`Formatted point ${point.id} with ${imagesBase64.length} images.`);
       return {
         posX: point.lat,
         posY: point.lng,
         comment: point.comment,
-        imagesBase64: [imageBase64],
+        imagesBase64
       };
     })
   );
@@ -50,7 +58,7 @@ export const getInterestPoints = async () => {
   try {
     const jsonValue = await AsyncStorage.getItem("interestPoints");
     const jsonParse = jsonValue != null ? JSON.parse(jsonValue) : [];
-    console.log(jsonParse);
+    //console.log(jsonParse);
     return jsonParse as InterestPoint[];
   } catch (e) {
     console.error("Error reading interest points from storage", e);
