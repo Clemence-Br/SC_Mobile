@@ -1,15 +1,16 @@
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import { View, Text, StyleSheet, TouchableOpacity, Button } from "react-native";
 import React, { useCallback, useEffect, useState } from "react";
-import { InterestPoint } from "../../types";
+import { InterestPoint } from "../../../types";
 import DraggableFlatList, {
   RenderItemParams,
   ScaleDecorator,
   DragEndParams,
 } from "react-native-draggable-flatlist";
-import { getInterestPoints, setInterestPoints } from "../../api";
-import { useFocusEffect } from "expo-router";
+import { getInterestPoints, setInterestPoints } from "../../../api";
+import { useFocusEffect, useRouter } from "expo-router";
 
 export default function Interests() {
+  const router = useRouter();
   const [data, setData] = useState<InterestPoint[] | null>(null);
 
   const updateOrder = ({ data }: DragEndParams<InterestPoint>) => {
@@ -72,6 +73,7 @@ export default function Interests() {
           renderItem={renderItem}
         />
       )}
+      <Button title="Parcourir les points" onPress={() => router.push("/interests_map")} />
     </View>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import * as ImagePicker from "expo-image-picker";
 import { Camera, MapView, PointAnnotation, UserLocation } from "@maplibre/maplibre-react-native";
 import { StyleSheet, View, Text, ActivityIndicator, TextInput, TouchableOpacity, Image, Alert, Button } from "react-native";
@@ -6,7 +6,7 @@ import { useAssets } from "expo-asset";
 import * as Location from "expo-location";
 import { InterestPoint } from "../../types";
 import { getInterestPoints, saveInterestPoint } from "../../api";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useFocusEffect } from "expo-router";
 
 const DEFAULT_LOCATION = {
   latitude: 48.5734053,
@@ -50,13 +50,13 @@ export default function Home() {
   };
 
   const getCurrentLocation = async () => {
-    let { status } = await Location.requestForegroundPermissionsAsync();
+    const { status } = await Location.requestForegroundPermissionsAsync();
     if (status !== 'granted') {
       console.log('Permission to access location was denied');
       return;
     }
 
-    let loc = await Location.getCurrentPositionAsync({});
+    const loc = await Location.getCurrentPositionAsync({});
     setLocation({
       lat: loc.coords.latitude,
       lng: loc.coords.longitude
@@ -89,13 +89,19 @@ export default function Home() {
     }
 
     const interestPoints = (await getInterestPoints()) || [];
-    console.log("Interest Points:", interestPoints);
     setMapMarkers(interestPoints);
   }
 
   useEffect(() => {
     loadData();
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      //console.log("Focus Index")
+      loadData();
+    }, [])
+  );
   
   if(!assets?.[0].localUri) {
     return null;
@@ -229,7 +235,7 @@ export default function Home() {
           <Camera zoomLevel={16} centerCoordinate={[location ? location.lng : DEFAULT_LOCATION.longitude, location ? location.lat : DEFAULT_LOCATION.latitude]} />
           <UserLocation />
           {location && mapMarkers.map((loc, index) => 
-            <PointAnnotation key={loc.id} id={loc.id} coordinate={[loc.lng, loc.lat]} anchor={{ x: 0.5, y: 1 }} onSelected={() => console.log(`Test ${loc.lng}, ${loc.lat}`)}>
+            <PointAnnotation key={loc.id} id={loc.id} coordinate={[loc.lng, loc.lat]} anchor={{ x: 0.5, y: 1 }}>
               <Text style={styles.markerEmoji}>📍</Text>
             </PointAnnotation>
           )}
@@ -278,24 +284,7 @@ export default function Home() {
           </Text>
         )}
       </TouchableOpacity>
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          width: "80%",
-        }}
-      >
-        <Button
-          title="Remove all"
-          onPress={async () => await AsyncStorage.clear()}
-        />
-        <Button
-          title="Log all"
-          onPress={async () => console.log(await getInterestPoints())}
-        />
-        <Button title="Ajouter" onPress={savePoint} />
-      </View>
-      {/*<Button title="Ajouter" onPress={savePoint} /> */}
+      <Button title="Ajouter" onPress={savePoint} />
     </View>
   )
 }

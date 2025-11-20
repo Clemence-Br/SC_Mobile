@@ -92,7 +92,6 @@ export default function SendData() {
     if (!isScanning) return;
     setIsScanning(false);
     const data = event.data ?? event.nativeEvent?.data ?? null;
-    // console.log("QR Code scanné:", data);
     if (data) {
       if (verifieQRCodeData(data)) {
         const json = JSON.parse(data);

@@ -30,7 +30,7 @@ export default function TabLayout() {
           }}
         />
         <Tabs.Screen
-          name="interests"
+          name="(interests)"
           options={{
             title: "Points d'intérêt",
             tabBarIcon: ({ color }) => (
