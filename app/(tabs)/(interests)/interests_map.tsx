@@ -7,6 +7,7 @@ import { Camera, MapView, PointAnnotation, UserLocation } from "@maplibre/maplib
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome } from "@expo/vector-icons";
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import OpenMapButon from '../../../components/openMapButon';
 
 const DEFAULT_LOCATION = {
   latitude: 48.5734053,
@@ -279,6 +280,7 @@ export default function InterestsMap() {
               </Pressable>
             </View>
             <Text style={{ marginTop: 5, fontSize: 14, color: '#555' }}>{`Lat: ${selectedPoint.lat.toFixed(5)}, Lng: ${selectedPoint.lng.toFixed(5)}`}</Text>
+            <OpenMapButon lat={selectedPoint.lat+0.01} lng={selectedPoint.lng+0.05} />
           </View>
           <Pressable
             style={{backgroundColor: '#f0f0f0', padding: 10, borderRadius: 8}}
