@@ -28,7 +28,6 @@ const formatDataForUpload = async (
           const file = new File(point.image);
           if (file.exists) {
             imageBase64 = "data:image/jpeg;base64," + (await file.base64());
-            console.log("Image base64 length:", imageBase64.length);
           } else {
             console.warn("File does not exist:", point.image);
           }
@@ -138,5 +137,22 @@ export const sendInterestPoints = async (
   } catch (e) {
     console.error("Error sending interest points:", e);
     return false;
+  }
+};
+
+export const deleteInterestPoints = async (pointId: string) => {
+  try {
+    const existingPoints = (await getInterestPoints()) || [];
+    const filteredPoints = existingPoints.filter(
+      (point) => point.id !== pointId
+    );
+    // Reorder remaining points
+    const reorderedPoints = filteredPoints.map((point, index) => ({
+      ...point,
+      order: index + 1,
+    }));
+    await setInterestPoints(reorderedPoints);
+  } catch (e) {
+    console.error("Error deleting interest point from storage", e);
   }
 };
