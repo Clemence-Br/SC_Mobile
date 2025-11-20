@@ -4,7 +4,7 @@ export type InterestPoint = {
   lat: number;
   lng: number;
   comment: string;
-  image: string;
+  images: string[];
 };
 
 export type InterestPointForUpload = {

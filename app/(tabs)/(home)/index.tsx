@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import * as ImagePicker from "expo-image-picker";
 import { Camera, MapView, PointAnnotation, UserLocation } from "@maplibre/maplibre-react-native";
-import { StyleSheet, View, Text, ActivityIndicator, TextInput, TouchableOpacity, Image, Alert, Button } from "react-native";
+import { StyleSheet, View, Text, ActivityIndicator, TextInput, TouchableOpacity, Image, Alert, Button, ScrollView, Pressable } from "react-native";
 import { useAssets } from "expo-asset";
 import * as Location from "expo-location";
-import { InterestPoint } from "../../types";
-import { getInterestPoints, saveInterestPoint } from "../../api";
+import { InterestPoint } from "../../../types";
+import { getInterestPoints, saveInterestPoint } from "../../../api";
 import { useFocusEffect } from "expo-router";
 
 const DEFAULT_LOCATION = {
@@ -14,38 +14,52 @@ const DEFAULT_LOCATION = {
 };
 
 export default function Home() {
-  const [image, setImage] = useState<string | null>(null);
+  const [images, setImages] = useState<string[]>([]);
   const [comment, setComment] = useState("");
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(
     null
   );
   
-  const [assets] = useAssets([require("../../assets/tiles/map_strasbourg.mbtiles")]);
+  const [assets] = useAssets([require("../../../assets/tiles/map_strasbourg.mbtiles")]);
 
   const [mapMarkers, setMapMarkers] = useState<Omit<InterestPoint, "image" | "comment" | "order">[]>([]);
 
-  const pickImage = async () => {
+  const showImageOptions = () => {
+    Alert.alert(
+      "Ajouter une image",
+      "Que souhaitez-vous faire ?",
+      [
+        { text: "Annuler", style: "cancel" },
+        { text: "Prendre une photo", onPress: takePhotos },
+        { text: "Choisir dans la galerie", onPress: pickImages },
+      ],
+      { cancelable: true }
+    );
+  };
+
+  const pickImages = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
-      allowsEditing: true,
+      allowsMultipleSelection: true,
       aspect: [1, 1],
       quality: 1,
     });
   
     if (!result.canceled) {
-      setImage(result.assets[0].uri);
+      setImages(prev => [...prev, ...result.assets.map(asset => asset.uri)]);
     }
   };
 
-  const takePhoto = async () => {
+  const takePhotos = async () => {
     const result = await ImagePicker.launchCameraAsync({
       allowsEditing: true,
+      allowsMultipleSelection: true, // Note: Camera usually takes one at a time, but consistent API
       aspect: [1, 1],
       quality: 1,
     });
   
     if (!result.canceled) {
-      setImage(result.assets[0].uri);
+      setImages(prev => [...prev, ...result.assets.map(asset => asset.uri)]);
     }
   };
 
@@ -74,10 +88,10 @@ export default function Home() {
       lat: location?.lat || DEFAULT_LOCATION.latitude,
       lng: location?.lng || DEFAULT_LOCATION.longitude,
       comment,
-      image: image || "",
+      images: images || [],
     });
     setComment("");
-    setImage(null);
+    setImages([]);
     await loadData();
   };
 
@@ -257,33 +271,34 @@ export default function Home() {
         multiline
         textAlignVertical="top"
       />
-      <TouchableOpacity
-        style={[image ? styles.imageContainer : styles.imagePlaceholder]}
-        onPress={() =>
-          Alert.alert(
-            "Choisir une image",
-            "Que souhaitez-vous faire ?",
-            [
-              { text: "Annuler", style: "cancel" },
-              { text: "Prendre une photo", onPress: takePhoto },
-              { text: "Choisir dans la galerie", onPress: pickImage },
-            ],
-            { cancelable: true }
-          )
-        }
-      >
-        {image ? (
-          <Image
-            source={{ uri: image }}
-            resizeMode="cover"
-            style={styles.image}
-          />
-        ) : (
+      {images.length > 0 ? (
+        <View style={{ height: 120, marginBottom: 12, marginRight: 12, marginLeft: 12 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center' }}>
+            {images.map((uri, index) => (
+              <Image
+                key={index}
+                source={{ uri: uri }}
+                style={styles.thumbnail}
+              />
+            ))}
+            <Pressable
+              style={styles.addMoreButton}
+              onPress={showImageOptions}
+            >
+              <Text style={{ fontSize: 24, color: '#666' }}>+</Text>
+            </Pressable>
+          </ScrollView>
+        </View>
+      ) : (
+        <Pressable
+          style={styles.imagePlaceholder}
+          onPress={showImageOptions}
+        >
           <Text style={{ color: "#999", textAlign: "center" }}>
-            Appuyez pour ajouter une image
+            Appuyez pour ajouter des images
           </Text>
-        )}
-      </TouchableOpacity>
+        </Pressable>
+      )}
       <Button title="Ajouter" onPress={savePoint} />
     </View>
   )
@@ -304,6 +319,24 @@ const styles = StyleSheet.create({
     fontSize: 16,
     alignSelf: "flex-start",
     marginLeft: "10%",
+  },
+  thumbnail: {
+    width: 100,
+    height: 100,
+    borderRadius: 8,
+    marginRight: 10,
+  },
+  addMoreButton: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    borderWidth: 1,
+    borderColor: '#ccc',
+    borderStyle: 'dashed',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#fafafa',
+    marginRight: 10,
   },
   input: {
     height: 100,

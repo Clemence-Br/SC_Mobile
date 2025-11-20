@@ -1,6 +1,6 @@
 import { useAssets } from 'expo-asset';
 import { useCallback, useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Button, TouchableOpacity, Pressable, Alert } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Alert } from 'react-native';
 import { InterestPoint } from '../../../types';
 import { getInterestPoints, deleteInterestPoints } from '../../../api';
 import { Camera, MapView, PointAnnotation, UserLocation } from "@maplibre/maplibre-react-native";
@@ -52,7 +52,7 @@ export default function InterestsMap() {
   const handleDeleteAllPoints = async () => {
     Alert.alert(
       "Supprimer tous les points",
-      "Voulez vous vraiment supprimer tous les points d'intérêt ?",
+      "Voulez vous vraiment supprimer tous les points d'intérêts ?",
       [
         { 
           text: "Supprimer",
@@ -280,7 +280,7 @@ export default function InterestsMap() {
               </Pressable>
             </View>
             <Text style={{ marginTop: 5, fontSize: 14, color: '#555' }}>{`Lat: ${selectedPoint.lat.toFixed(5)}, Lng: ${selectedPoint.lng.toFixed(5)}`}</Text>
-            <OpenMapButon lat={selectedPoint.lat+0.01} lng={selectedPoint.lng+0.05} />
+            <OpenMapButon lat={selectedPoint.lat} lng={selectedPoint.lng} />
           </View>
           <Pressable
             style={{backgroundColor: '#f0f0f0', padding: 10, borderRadius: 8}}

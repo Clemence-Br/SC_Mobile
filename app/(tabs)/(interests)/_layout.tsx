@@ -1,15 +1,26 @@
-import { Stack } from "expo-router";
+import { FontAwesome } from "@expo/vector-icons";
+import { Stack, useRouter } from "expo-router";
+import { Pressable } from "react-native";
 
 export default function Layout() {
+  const router = useRouter();
   return (
-    <Stack>
+    <Stack
+      screenOptions={{
+        headerRight: () => (
+          <Pressable style={{ marginRight: 10 }} onPress={() => router.push("/send_data")}>
+            <FontAwesome size={24} name="send" />
+          </Pressable>
+        ),
+      }}
+    >
       <Stack.Screen
         name="interests"
-        options={{ animation: "none", headerShown: false }}
+        options={{ animation: "none", title: "Points d'intérêts", }}
       />
       <Stack.Screen
         name="interests_map"
-        options={{ animation: "none", headerShown: false }}
+        options={{ animation: "none", title: "Carte des points d'intérêts", }}
       />
     </Stack>
   );
