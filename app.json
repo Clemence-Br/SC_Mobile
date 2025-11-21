@@ -57,6 +57,12 @@
         }
       ],
       "@maplibre/maplibre-react-native"
-    ]
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "58907ed0-4799-482d-88ce-04cbc016af0b"
+      }
+    }
   }
 }
