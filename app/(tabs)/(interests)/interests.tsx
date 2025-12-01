@@ -73,7 +73,7 @@ export default function Interests() {
           renderItem={renderItem}
         />
       )}
-      <Button title="Parcourir les points" onPress={() => router.push("/interests_map")} />
+      <Button title="Parcourir la carte" onPress={() => router.push("/interests_map")} />
     </View>
   );
 }

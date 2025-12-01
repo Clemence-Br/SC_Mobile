@@ -1,4 +1,4 @@
-import { FontAwesome } from "@expo/vector-icons";
+import { FontAwesome6 } from "@expo/vector-icons";
 import { Stack, useRouter } from "expo-router";
 import { Pressable } from "react-native";
 
@@ -8,8 +8,8 @@ export default function Layout() {
     <Stack
       screenOptions={{
         headerRight: () => (
-          <Pressable style={{ marginRight: 10 }} onPress={() => router.push("/send_data")}>
-            <FontAwesome size={24} name="send" />
+          <Pressable style={{ marginRight: 10 }} onPress={() => router.push("/exchange_data")}>
+            <FontAwesome6 size={24} name="file-arrow-down" />
           </Pressable>
         ),
       }}
