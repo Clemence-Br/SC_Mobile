@@ -7,7 +7,7 @@ interface MarkerGeometryDetailsProps {
   handlePrevious: () => void;
   handleNext: () => void;
   selectedMode: "markers" | "geometries";
-  selectedPoint: Omit<InterestPoint, "image" | "comment"> | null;
+  selectedPoint: Omit<InterestPoint, "images" | "comment"> | null;
   selectedGeometry: Geometry | null;
   handleDeletePoint: (id: string) => void;
 }
@@ -42,7 +42,7 @@ export default function MarkerGeometryDetails({handlePrevious, handleNext, selec
     <View style={{ alignItems: 'center', flex: 1, marginHorizontal: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#333' }}>{selectedMode === "markers" 
-            ?  'Point' 
+            ?  selectedPoint?.title ? selectedPoint.title : `Point ${selectedPoint?.order}`
             : selectedGeometry?.comment}
         </Text>
         {selectedMode === "markers" && <Pressable style={({ pressed }) => [

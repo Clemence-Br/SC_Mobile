@@ -3,6 +3,7 @@ export type InterestPoint = {
   order: number;
   lat: number;
   lng: number;
+  title: string;
   comment: string;
   images: string[];
 };
@@ -10,6 +11,7 @@ export type InterestPoint = {
 export type InterestPointForUpload = {
   posX: number;
   posY: number;
+  title: string;
   comment: string;
   imagesBase64: string[];
 };

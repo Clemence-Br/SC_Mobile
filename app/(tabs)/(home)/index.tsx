@@ -1,21 +1,16 @@
 import { useAssets } from 'expo-asset';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Text, StyleSheet, Pressable, Alert } from 'react-native';
+import { StyleSheet, Pressable, Alert } from 'react-native';
 import { Geometry, InterestPoint } from '../../../types';
 import { getInterestPoints, deleteInterestPoints, getProjectGeometry } from '../../../api';
-import { formatProjectGeometryToGeoJSON } from '../../../utils';
-import { Camera, FillLayer, LineLayer, MapView, PointAnnotation, ShapeSource, UserLocation } from "@maplibre/maplibre-react-native";
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome, FontAwesome6 } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import MarkerGeometryDetails from '../../../components/MarkerGeometryDetails';
 import Map from '../../../components/Map';
-
-const DEFAULT_LOCATION = {
-  latitude: 48.5734053,
-  longitude: 7.7521113,
-};
+import AddMarker from '../../../components/AddMarker';
+import { Feature, GeoJsonProperties, Geometry as GeoJsonGeometry} from 'geojson';
 
 export default function InterestsMap() {
   const [assets] = useAssets([require("../../../assets/tiles/map_strasbourg.mbtiles")]);
@@ -25,43 +20,15 @@ export default function InterestsMap() {
     null
   );
 
-  const [mapMarkers, setMapMarkers] = useState<Omit<InterestPoint, "image" | "comment">[]>([]);
+  const [mapMarkers, setMapMarkers] = useState<Omit<InterestPoint, "images" | "comment">[]>([]);
   const [geometries, setGeometries] = useState<Geometry[] | null>(null);
 
-  const [selectedPoint, setSelectedPoint] = useState<Omit<InterestPoint, "image" | "comment"> | null>(null);
+  const [selectedPoint, setSelectedPoint] = useState<Omit<InterestPoint, "images" | "comment"> | null>(null);
   const [selectedGeometry, setSelectedGeometry] = useState<Geometry | null>(null);
 
-  const [selectedMode, setSelectedMode] = useState<"markers" | "geometries">("markers");
+  const [selectedMode, setSelectedMode] = useState<"markers" | "geometries" | "create_marker">("markers");
 
-  const getRegionForGeometry = useMemo(() => {
-    if (!selectedGeometry || selectedGeometry.data.coordinates.length === 0) {
-      return null;
-    }
-
-    let points: number[][];
-
-    if (selectedGeometry.type === 'polygon') {
-      const polyCoords = [selectedGeometry.data.coordinates as number[][]];
-      points = polyCoords[0]; 
-    } else {
-      points = selectedGeometry.data.coordinates as number[][];
-    }
-
-    const lats = points.map(coord => coord[0]);
-    const lngs = points.map(coord => coord[1]);
-
-    const minLat = Math.min(...lats);
-    const maxLat = Math.max(...lats);
-    const minLng = Math.min(...lngs);
-    const maxLng = Math.max(...lngs);
-
-    return {
-      latitude: (minLat + maxLat) / 2,
-      longitude: (minLng + maxLng) / 2,
-      latitudeDelta: (maxLat - minLat) * 1.5,
-      longitudeDelta: (maxLng - minLng) * 1.5,
-    };
-  }, [selectedGeometry]);
+  const [clickedLocation, setClickedLocation] = useState<{ lat: number; lng: number } | null>(null);
 
   const getCurrentLocation = async () => {
     const { status } = await Location.requestForegroundPermissionsAsync();
@@ -160,6 +127,11 @@ export default function InterestsMap() {
     }
   };
 
+  const handleSavePoint = async () => {
+    await loadData();
+    setSelectedMode("markers");
+  };
+
   useEffect(() => {
     getCurrentLocation();
     loadData();
@@ -171,13 +143,24 @@ export default function InterestsMap() {
     }, [])
   );
 
+  const handleClickedLocation = (feature: Feature<GeoJsonGeometry, GeoJsonProperties>) => {
+    if(selectedMode !== "create_marker") return;
+    if ('coordinates' in feature.geometry) {
+      const coordinates = feature.geometry.coordinates as number[];
+      const [lng, lat] = coordinates;
+      setClickedLocation({ lat, lng });
+    } else {
+      console.warn('Feature geometry does not have coordinates.');
+    }
+  };
+
   if (!assets?.[0].localUri) {
     return null;
   }
 
   return (
     <>
-      <Map mapMarkers={mapMarkers} geometries={geometries} selectedMode={selectedMode} selectedPoint={selectedPoint} selectedGeometry={selectedGeometry} setSelectedPoint={setSelectedPoint} setSelectedMode={setSelectedMode} location={location} hasLocationPermission={hasLocationPermission} />
+      <Map mapMarkers={mapMarkers} geometries={geometries} selectedMode={selectedMode} selectedPoint={selectedPoint} selectedGeometry={selectedGeometry} setSelectedPoint={setSelectedPoint} setSelectedMode={setSelectedMode} location={location} hasLocationPermission={hasLocationPermission} clickedLocation={clickedLocation} handleClickedLocation={handleClickedLocation}/>
       {mapMarkers.length > 0 && (
         <Pressable style={styles.topRightButton} onPress={() => handleDeleteAllPoints()}>
           <FontAwesome size={24} name="trash" color="red" />
@@ -198,6 +181,16 @@ export default function InterestsMap() {
         <FontAwesome6 size={24} name={"shapes"} color={selectedMode === "geometries" ? "#3b82f6" : "#000"} />
       </Pressable>
 
+      <Pressable
+        style={[styles.topRightButton, { top: 200 }]}
+        onPress={() => {
+          setSelectedMode("create_marker")
+          setClickedLocation(null);
+        }}
+      >
+        <FontAwesome6 size={24} name={"plus"} color={selectedMode === "create_marker" ? "#3b82f6" : "#000"} />
+      </Pressable>
+
       {((selectedMode === "markers" && selectedPoint) || (selectedMode === "geometries" && selectedGeometry)) && (
         <MarkerGeometryDetails
           handlePrevious={handlePrevious}
@@ -207,6 +200,10 @@ export default function InterestsMap() {
           selectedGeometry={selectedGeometry}
           handleDeletePoint={handleDeletePoint}
         />
+      )}
+
+      {selectedMode === "create_marker" && hasLocationPermission && location && (
+        <AddMarker clickedLocation={clickedLocation} handleSavePoint={handleSavePoint} />
       )}
     </>
   );
@@ -229,14 +226,5 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.27,
     shadowRadius: 4.65,
-  },
-  loadingOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(255, 255, 255, 0.7)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  markerEmoji: {
-    fontSize: 24,
   },
 });

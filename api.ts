@@ -46,6 +46,7 @@ const formatDataForUpload = async (
       return {
         posX: point.lat,
         posY: point.lng,
+        title: point.title,
         comment: point.comment,
         imagesBase64
       };

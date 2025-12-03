@@ -1,9 +1,10 @@
 import { Text, StyleSheet } from 'react-native';
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { Camera, FillLayer, LineLayer, MapView, PointAnnotation, ShapeSource, UserLocation } from '@maplibre/maplibre-react-native';
 import { formatProjectGeometryToGeoJSON } from '../utils';
 import { Geometry, InterestPoint } from '../types';
 import { useAssets } from 'expo-asset';
+import { Feature, GeoJsonProperties, Geometry as GeoJsonGeometry} from 'geojson';
 
 const DEFAULT_LOCATION = {
   latitude: 48.5734053,
@@ -12,19 +13,23 @@ const DEFAULT_LOCATION = {
 
 interface MapProps {
   // Data
-  mapMarkers: Omit<InterestPoint, "image" | "comment">[];
+  mapMarkers: Omit<InterestPoint, "images" | "comment">[];
   geometries: Geometry[] | null;
 
   // State
-  selectedMode: "markers" | "geometries";
-  selectedPoint: Omit<InterestPoint, "image" | "comment"> | null;
+  selectedMode: "markers" | "geometries" | "create_marker";
+  selectedPoint: Omit<InterestPoint, "images" | "comment"> | null;
   selectedGeometry: Geometry | null;
-  setSelectedPoint: React.Dispatch<React.SetStateAction<Omit<InterestPoint, "image" | "comment"> | null>>;
-  setSelectedMode: React.Dispatch<React.SetStateAction<"markers" | "geometries">>;
+  setSelectedPoint: React.Dispatch<React.SetStateAction<Omit<InterestPoint, "images" | "comment"> | null>>;
+  setSelectedMode: React.Dispatch<React.SetStateAction<"markers" | "geometries" | "create_marker">>;
 
   // Location
   location: { lat: number; lng: number } | null;
   hasLocationPermission: boolean;
+
+  // New prop to control AddMarker component
+  clickedLocation: { lat: number; lng: number } | null;
+  handleClickedLocation: (feature: Feature<GeoJsonGeometry, GeoJsonProperties>) => void;
 }
 
 export default function Map({
@@ -37,6 +42,8 @@ export default function Map({
   setSelectedMode,
   location,
   hasLocationPermission,
+  clickedLocation,
+  handleClickedLocation
 }: MapProps) {
   const [assets] = useAssets([require("../assets/tiles/map_strasbourg.mbtiles")]);
 
@@ -196,6 +203,8 @@ export default function Map({
           },
         ],
       }}
+      attributionEnabled={false}
+      onLongPress={handleClickedLocation}
     >
       <Camera
         zoomLevel={selectedMode === "geometries" && getRegionForGeometry ? undefined : 16}
@@ -280,6 +289,16 @@ export default function Map({
           <Text style={styles.markerEmoji}>📍</Text>
         </PointAnnotation>
       ))}
+      {clickedLocation && selectedMode === "create_marker" && (
+        <PointAnnotation
+          key="clicked-location"
+          id="clicked-location"
+          coordinate={[clickedLocation.lng, clickedLocation.lat]}
+          anchor={{ x: 0.5, y: 1 }}
+        >
+          <Text style={{fontSize: 20}}>❌</Text>
+        </PointAnnotation>
+      )}
     </MapView>
   );
 }

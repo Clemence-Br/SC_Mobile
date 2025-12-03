@@ -1,9 +1,9 @@
 import { View, Text, Button, StyleSheet, Alert } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useEffect, useState } from "react";
-import { getInterestPoints, sendInterestPoints, testImportList, rightProject } from "../api";
+import { getInterestPoints, sendInterestPoints, testImportList } from "../api";
 import { useRouter } from "expo-router";
-import { verifieQRCodeData } from "../utils";
+import { rightProject, verifieQRCodeData } from "../utils";
 
 export default function SendData() {
   const router = useRouter();
