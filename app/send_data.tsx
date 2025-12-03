@@ -1,8 +1,9 @@
 import { View, Text, Button, StyleSheet, Alert } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useEffect, useState } from "react";
-import { getInterestPoints, sendInterestPoints, testImportList } from "../api";
+import { getInterestPoints, sendInterestPoints, testImportList, rightProject } from "../api";
 import { useRouter } from "expo-router";
+import { verifieQRCodeData } from "../utils";
 
 export default function SendData() {
   const router = useRouter();
@@ -31,6 +32,16 @@ export default function SendData() {
     setIsTransmitting(true);
     const baseUrl = await testImportList(ipAddresses, port);
     if (baseUrl) {
+      const isRightProject = await rightProject(projectId);
+
+      if (!isRightProject) {
+        setIsTransmitting(false);
+        Alert.alert(
+          "Erreur de projet",
+          "Le projet scanné ne correspond pas au projet actuel de l'application."
+        );
+        return;
+      }
       const result = await sendInterestPoints(
         baseUrl,
         projectId,
@@ -64,35 +75,6 @@ export default function SendData() {
         "Impossible de se connecter au service d'importation."
       );
     }
-  };
-
-  const verifieQRCodeData = (data: string) => {
-    let json;
-    try {
-      json = JSON.parse(data);
-    } catch (error) {
-      return false;
-    }
-
-    const correctIpAddresses =
-      json.ipAddresses &&
-      Array.isArray(json.ipAddresses) &&
-      json.ipAddresses.every((ip: any) => typeof ip === "string");
-    const correctPort = json.port && typeof json.port === "number";
-    const uuidRegex =
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-    const correctProjetId =
-      json.projectId &&
-      typeof json.projectId === "string"
-    console.log("Vérification du QR Code:", {
-      correctIpAddresses,
-      correctPort,
-      correctProjetId,
-    });
-    if (correctIpAddresses && correctPort && correctProjetId) {
-      return true;
-    }
-    return false;
   };
 
   const handleQRCodeScanned = async (event: any) => {

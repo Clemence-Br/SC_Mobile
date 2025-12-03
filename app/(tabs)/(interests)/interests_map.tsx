@@ -1,15 +1,14 @@
 import { useAssets } from 'expo-asset';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, Alert } from 'react-native';
-import { InterestPoint } from '../../../types';
-import { getInterestPoints, deleteInterestPoints } from '../../../api';
-import { Camera, MapView, PointAnnotation, UserLocation } from "@maplibre/maplibre-react-native";
+import { Geometry, InterestPoint } from '../../../types';
+import { getInterestPoints, deleteInterestPoints, getProjectGeometry, formatProjectGeometryToGeoJSON } from '../../../api';
+import { Camera, FillLayer, LineLayer, MapView, PointAnnotation, ShapeSource, UserLocation } from "@maplibre/maplibre-react-native";
 import { useFocusEffect } from 'expo-router';
-import { FontAwesome } from "@expo/vector-icons";
+import { FontAwesome, FontAwesome6 } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import OpenMapButon from '../../../components/openMapButon';
-
 const DEFAULT_LOCATION = {
   latitude: 48.5734053,
   longitude: 7.7521113,
@@ -19,29 +18,75 @@ export default function InterestsMap() {
   const [assets] = useAssets([require("../../../assets/tiles/map_strasbourg.mbtiles")]);
 
   const [hasLocationPermission, setHasLocationPermission] = useState(false);
+  const [location, setLocation] = useState<{ lat: number; lng: number } | null>(
+    null
+  );
 
   const [mapMarkers, setMapMarkers] = useState<Omit<InterestPoint, "image" | "comment">[]>([]);
+  const [geometries, setGeometries] = useState<Geometry[] | null>(null);
 
   const [selectedPoint, setSelectedPoint] = useState<Omit<InterestPoint, "image" | "comment"> | null>(null);
+  const [selectedGeometry, setSelectedGeometry] = useState<Geometry | null>(null);
 
-  const loadLocationPermission = async () => {
-    try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status === 'granted') {
-        setHasLocationPermission(true);
-      } else {
-        setHasLocationPermission(false);
-      }
-    } catch (error) {
-      console.error("Error requesting location permission:", error);
-      setHasLocationPermission(false);
+  const [selectedMode, setSelectedMode] = useState<"markers" | "geometry" | null>("markers");
+
+  const getRegionForGeometry = useMemo(() => {
+    if (!selectedGeometry || selectedGeometry.data.coordinates.length === 0) {
+      return null;
     }
-  }
+
+    let points: number[][];
+
+    if (selectedGeometry.type === 'polygon') {
+      const polyCoords = [selectedGeometry.data.coordinates as number[][]];
+      points = polyCoords[0]; 
+    } else {
+      points = selectedGeometry.data.coordinates as number[][];
+    }
+
+    const lats = points.map(coord => coord[0]);
+    const lngs = points.map(coord => coord[1]);
+
+    const minLat = Math.min(...lats);
+    const maxLat = Math.max(...lats);
+    const minLng = Math.min(...lngs);
+    const maxLng = Math.max(...lngs);
+
+    return {
+      latitude: (minLat + maxLat) / 2,
+      longitude: (minLng + maxLng) / 2,
+      latitudeDelta: (maxLat - minLat) * 1.5,
+      longitudeDelta: (maxLng - minLng) * 1.5,
+    };
+  }, [selectedGeometry]);
+
+  const getCurrentLocation = async () => {
+    const { status } = await Location.requestForegroundPermissionsAsync();
+    if (status !== 'granted') {
+      console.log('Permission to access location was denied');
+      setHasLocationPermission(false);
+      return;
+    }
+
+    setHasLocationPermission(true);
+
+    const loc = await Location.getCurrentPositionAsync({});
+    setLocation({
+      lat: loc.coords.latitude,
+      lng: loc.coords.longitude
+    });
+    return { lat: loc.coords.latitude, lng: loc.coords.longitude };
+  };
 
   const loadData = async () => {
     const interestPoints = (await getInterestPoints()) || [];
     setMapMarkers(interestPoints);
     setSelectedPoint(interestPoints.find((point) => point.order === 1) || null);
+
+    // Load geometry
+    const projectGeometry = (await getProjectGeometry()) || [];
+    setGeometries(projectGeometry);
+    setSelectedGeometry(projectGeometry.length > 0 ? projectGeometry[0] : null);
   };
 
   const handleDeletePoint = async (pointId: string) => {
@@ -88,8 +133,32 @@ export default function InterestsMap() {
     );
   };
 
+  const handlePrevious = () => {
+    if (selectedMode === "markers" && mapMarkers.length > 0) {
+      const currentIndex = mapMarkers.findIndex((point) => point.id === selectedPoint?.id);
+      const previousIndex = (currentIndex - 1 + mapMarkers.length) % mapMarkers.length;
+      setSelectedPoint(mapMarkers[previousIndex]);
+    } else if (selectedMode === "geometry" && geometries && geometries.length > 0) {
+      const currentIndex = geometries.findIndex((geom) => geom === selectedGeometry);
+      const previousIndex = (currentIndex - 1 + geometries.length) % geometries.length;
+      setSelectedGeometry(geometries[previousIndex]);
+    }
+  };
+
+  const handleNext = () => {
+    if (selectedMode === "markers" && mapMarkers.length > 0) {
+      const currentIndex = mapMarkers.findIndex((point) => point.id === selectedPoint?.id);
+      const nextIndex = (currentIndex + 1) % mapMarkers.length;
+      setSelectedPoint(mapMarkers[nextIndex]);
+    } else if (selectedMode === "geometry" && geometries && geometries.length > 0) {
+      const currentIndex = geometries.findIndex((geom) => geom === selectedGeometry);
+      const nextIndex = (currentIndex + 1) % geometries.length;
+      setSelectedGeometry(geometries[nextIndex]);
+    }
+  };
+
   useEffect(() => {
-    loadLocationPermission();
+    getCurrentLocation();
     loadData();
   }, []);
 
@@ -229,20 +298,88 @@ export default function InterestsMap() {
         }}
       >
         <Camera
-          zoomLevel={16}
-          centerCoordinate={[
-            selectedPoint ? selectedPoint.lng : DEFAULT_LOCATION.longitude,
-            selectedPoint ? selectedPoint.lat : DEFAULT_LOCATION.latitude,
-          ]}
+          zoomLevel={selectedMode === "geometry" && getRegionForGeometry ? undefined : 16}
+          
+          bounds={
+            selectedMode === "geometry" && getRegionForGeometry
+              ? {
+                  ne: [
+                    getRegionForGeometry.longitude + getRegionForGeometry.longitudeDelta / 2,
+                    getRegionForGeometry.latitude + getRegionForGeometry.latitudeDelta / 2,
+                  ],
+                  sw: [
+                    getRegionForGeometry.longitude - getRegionForGeometry.longitudeDelta / 2,
+                    getRegionForGeometry.latitude - getRegionForGeometry.latitudeDelta / 2,
+                  ],
+                  paddingBottom: 20,
+                  paddingLeft: 20,
+                  paddingRight: 20,
+                  paddingTop: 20,
+                }
+              : undefined
+          }
+          centerCoordinate={
+            selectedMode === "geometry" && getRegionForGeometry
+              ? undefined
+              : [
+                  selectedMode === "markers"
+                    ? selectedPoint
+                      ? selectedPoint.lng
+                      : location
+                        ? location.lng
+                        : DEFAULT_LOCATION.longitude
+                    : location
+                      ? location.lng
+                      : DEFAULT_LOCATION.longitude,
+                  selectedMode === "markers"
+                    ? selectedPoint
+                      ? selectedPoint.lat
+                      : location
+                        ? location.lat
+                        : DEFAULT_LOCATION.latitude
+                    : location
+                      ? location.lat
+                      : DEFAULT_LOCATION.latitude
+                ]
+          }
+          animationMode="flyTo"
+          animationDuration={1000}
         />
         {hasLocationPermission && <UserLocation />}
+        {geometries && geometries.length > 0 && (
+          <ShapeSource id="routeSource" shape={formatProjectGeometryToGeoJSON(geometries)}>
+            {/* 1. Layer pour remplir l'intérieur (Polygone) */}
+            <FillLayer
+              id="routeFill"
+              style={{
+                fillColor: ['get', 'fillColor'],
+                fillOpacity: ['get', 'fillOpacity'],
+              }}
+            />
+            
+            {/* 2. Layer pour tracer le contour (Ligne) */}
+            <LineLayer
+              id="routeLine"
+              style={{
+                lineColor: ['get', 'color'],
+                lineWidth: ['get', 'weight'],
+                lineOpacity: ['get', 'opacity'],
+                lineCap: "round",
+                lineJoin: "round",
+              }}
+            />
+          </ShapeSource>
+        )}
         {mapMarkers.map((loc, index) => (
           <PointAnnotation
             key={loc.id}
             id={loc.id}
             coordinate={[loc.lng, loc.lat]}
             anchor={{ x: 0.5, y: 1 }}
-            onSelected={() => setSelectedPoint(loc)}
+            onSelected={() => {
+              setSelectedPoint(loc);
+              setSelectedMode("markers");
+            }}
           >
             <Text style={styles.markerEmoji}>📍</Text>
           </PointAnnotation>
@@ -254,7 +391,21 @@ export default function InterestsMap() {
         </Pressable>
       )}
 
-      {selectedPoint && (
+      <Pressable
+        style={[styles.topRightButton, { top: 80 }]}
+        onPress={() => setSelectedMode("markers")}
+      >
+        <FontAwesome size={24} name={"map-marker"} color={selectedMode === "markers" ? "#3b82f6" : "#000"} />
+      </Pressable>
+
+      <Pressable
+        style={[styles.topRightButton, { top: 140 }]}
+        onPress={() => setSelectedMode("geometry")}
+      >
+        <FontAwesome6 size={24} name={"shapes"} color={selectedMode === "geometry" ? "#3b82f6" : "#000"} />
+      </Pressable>
+
+      {((selectedMode === "markers" && selectedPoint) || (selectedMode === "geometry" && selectedGeometry)) && (
         <View
           style={{
             position: 'absolute',
@@ -276,37 +427,33 @@ export default function InterestsMap() {
         >
           <Pressable
             style={{backgroundColor: '#f0f0f0', padding: 10, borderRadius: 8}}
-            onPress={() => {
-              const currentIndex = mapMarkers.findIndex((point) => point.id === selectedPoint.id);
-              const nextIndex = (currentIndex - 1 + mapMarkers.length) % mapMarkers.length;
-              setSelectedPoint(mapMarkers[nextIndex]);
-            }}
+            onPress={handlePrevious}
           >
             <FontAwesome size={24} name="arrow-left" />
           </Pressable>
           <View style={{ alignItems: 'center', flex: 1, marginHorizontal: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#333' }}>{`Point ${selectedPoint.order}`}</Text>
-              <Pressable style={({ pressed }) => [
+              <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#333' }}>{selectedMode === "markers" 
+                  ? `Point ${selectedPoint?.order}` 
+                  : `Geometrie ${geometries?.findIndex((geom) => geom === selectedGeometry)}`}</Text>
+              {selectedMode === "markers" && <Pressable style={({ pressed }) => [
                 {
                   padding: 5,
                   borderRadius: 5,
                   backgroundColor: pressed ? '#ffe5e5' : '#fff0f0',
                 },
-              ]} onPress={() => handleDeletePoint(selectedPoint.id)}>
+              ]} onPress={() => handleDeletePoint(selectedPoint?.id || "")}>
                 <FontAwesome size={24} name="trash" color="red" />
-              </Pressable>
+              </Pressable>}
             </View>
-            <Text style={{ marginTop: 5, fontSize: 14, color: '#555' }}>{`Lat: ${selectedPoint.lat.toFixed(5)}, Lng: ${selectedPoint.lng.toFixed(5)}`}</Text>
-            <OpenMapButon lat={selectedPoint.lat} lng={selectedPoint.lng} />
+            <Text style={{ marginTop: 5, fontSize: 14, color: '#555', textAlign: 'center' }}>{selectedMode === "markers" 
+                ? `Lat: ${selectedPoint?.lat.toFixed(5)}, Lng: ${selectedPoint?.lng.toFixed(5)}` 
+                : selectedGeometry?.comment}</Text>
+            {selectedMode === "markers" && selectedPoint && <OpenMapButon lat={selectedPoint.lat} lng={selectedPoint.lng} />}
           </View>
           <Pressable
             style={{backgroundColor: '#f0f0f0', padding: 10, borderRadius: 8}}
-            onPress={() => {
-              const currentIndex = mapMarkers.findIndex((point) => point.id === selectedPoint.id);
-              const nextIndex = (currentIndex + 1) % mapMarkers.length;
-              setSelectedPoint(mapMarkers[nextIndex]);
-            }}
+            onPress={handleNext}
           >
             <FontAwesome size={24} name="arrow-right" />
           </Pressable>
@@ -321,6 +468,10 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 20,
     right: 20,
+    width: 50,
+    height: 50,
+    justifyContent: 'center',
+    alignItems: 'center',
     backgroundColor: 'white',
     padding: 12,
     borderRadius: 8,

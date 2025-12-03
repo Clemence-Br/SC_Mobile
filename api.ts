@@ -1,8 +1,9 @@
 import { MapMarker } from "react-native-leaflet-view";
-import { InterestPoint, InterestPointForUpload } from "./types";
+import { InterestPoint, InterestPointForUpload, Geometry } from "./types";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Crypto from "expo-crypto";
 import { File } from "expo-file-system";
+import { FeatureCollection } from "geojson";
 
 export const formatDataMarkers = (
   interestPoints: InterestPoint[]
@@ -141,10 +142,40 @@ export const sendInterestPoints = async (
       },
       body: JSON.stringify(formattedData),
     });
+
+    if (response.ok) {
+      // Clear local interest points after successful upload
+      await AsyncStorage.clear();
+    }
     return response.ok;
   } catch (e) {
     console.error("Error sending interest points:", e);
     return false;
+  }
+};
+
+export const getProjectData = async (
+  baseUrl: string,
+  projetctId: string,
+): Promise<boolean> => {
+  try {
+    // Clear exitsting data before receiving new data
+    await AsyncStorage.clear();
+    console.log(`Receiving project data from ${baseUrl}/pull/${projetctId}`);
+    const response = await fetch(`${baseUrl}/pull/${projetctId}`);
+    
+    if (!response.ok) {
+      return false;
+    }
+
+    const data = await response.json();
+
+    await AsyncStorage.setItem("geometries", JSON.stringify(data.geometries));
+    await AsyncStorage.setItem("projectId", JSON.stringify(data.id));
+    return true;
+  } catch (e) {
+    console.error("Error receiving project data:", e);
+    return true;
   }
 };
 
@@ -162,5 +193,58 @@ export const deleteInterestPoints = async (pointId: string) => {
     await setInterestPoints(reorderedPoints);
   } catch (e) {
     console.error("Error deleting interest point from storage", e);
+  }
+};
+
+export const getProjectGeometry = async (): Promise<Geometry[]> => {
+  try {
+    const jsonValue = await AsyncStorage.getItem("geometries");
+    const jsonParse = jsonValue != null ? JSON.parse(jsonValue) : [];
+    return jsonParse as Geometry[];
+  } catch (e) {
+    console.error("Error reading project geometry from storage", e);
+    return [];
+  }
+};
+
+export const formatProjectGeometryToGeoJSON = (data: Geometry[]): FeatureCollection => {
+  return {
+    type: "FeatureCollection",
+    features: data.map((geom) => ({
+      type: "Feature",
+      properties: {
+        comment: geom.comment,
+        fillColor: geom.data.style.fillColor || "#000000",
+        color: geom.data.style.color || "#000000",
+        weight: geom.data.style.weight || 1,
+        opacity: geom.data.style.opacity || 0.5,
+        fillOpacity: geom.data.style.fillOpacity || 0.2,
+      },
+      geometry: geom.type === "polygon"
+        ? {
+            type: "Polygon",
+            coordinates: [(geom.data.coordinates as number[][]).map(coord => [coord[1], coord[0]])],
+          }
+        : {
+            type: "LineString",
+            coordinates: (geom.data.coordinates as number[][]).map(coord => [coord[1], coord[0]]),
+          },
+    })),
+  };
+};
+
+export const rightProject = async (
+  projetctId: string
+): Promise<boolean> => {
+  try {
+    const storedProjectId = await AsyncStorage.getItem("projectId");
+    if (storedProjectId === null) {
+      console.warn("No project ID found in storage.");
+      return false;
+    }
+    return storedProjectId === JSON.stringify(projetctId);
+  } catch (e) {
+    console.error("Error checking project ID from storage", e);
+    return false;
   }
 };

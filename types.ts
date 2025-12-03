@@ -13,3 +13,18 @@ export type InterestPointForUpload = {
   comment: string;
   imagesBase64: string[];
 };
+
+export type Geometry = {
+  type: "polygon" | "line";
+  data: {
+    coordinates: number[][],
+    style: {
+      fillColor?: string;
+      color?: string;
+      weight?: number;
+      opacity?: number;
+      fillOpacity?: number;
+    };
+  };
+  comment: string;
+};
