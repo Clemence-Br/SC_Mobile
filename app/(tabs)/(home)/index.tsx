@@ -1,14 +1,16 @@
 import { useAssets } from 'expo-asset';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, Pressable, Alert } from 'react-native';
+import { Text, StyleSheet, Pressable, Alert } from 'react-native';
 import { Geometry, InterestPoint } from '../../../types';
-import { getInterestPoints, deleteInterestPoints, getProjectGeometry, formatProjectGeometryToGeoJSON } from '../../../api';
+import { getInterestPoints, deleteInterestPoints, getProjectGeometry } from '../../../api';
+import { formatProjectGeometryToGeoJSON } from '../../../utils';
 import { Camera, FillLayer, LineLayer, MapView, PointAnnotation, ShapeSource, UserLocation } from "@maplibre/maplibre-react-native";
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome, FontAwesome6 } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import MarkerGeometryDetails from '../../../components/MarkerGeometryDetails';
+import Map from '../../../components/Map';
 
 const DEFAULT_LOCATION = {
   latitude: 48.5734053,
@@ -29,7 +31,7 @@ export default function InterestsMap() {
   const [selectedPoint, setSelectedPoint] = useState<Omit<InterestPoint, "image" | "comment"> | null>(null);
   const [selectedGeometry, setSelectedGeometry] = useState<Geometry | null>(null);
 
-  const [selectedMode, setSelectedMode] = useState<"markers" | "geometries" | null>("markers");
+  const [selectedMode, setSelectedMode] = useState<"markers" | "geometries">("markers");
 
   const getRegionForGeometry = useMemo(() => {
     if (!selectedGeometry || selectedGeometry.data.coordinates.length === 0) {
@@ -175,217 +177,7 @@ export default function InterestsMap() {
 
   return (
     <>
-
-      <MapView
-        style={{ flex: 1 }}
-        mapStyle={{
-          name: "MapLibre",
-          version: 8,
-          glyphs: "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf",
-          sources: {
-            mbtiles: {
-              url: assets[0].localUri.replace("file://", "mbtiles://"),
-              type: "vector",
-            },
-          },
-          layers: [
-            {
-              id: "background",
-              type: "background",
-              paint: {
-                "background-color": "#f8f4f0",
-              },
-            },
-            {
-              id: "land",
-              type: "fill",
-              source: "mbtiles",
-              "source-layer": "land",
-              paint: {
-                "fill-color": "#f8f4f0",
-              },
-            },
-            {
-              id: "water_polygons",
-              type: "fill",
-              source: "mbtiles",
-              "source-layer": "water_polygons",
-              paint: {
-                "fill-color": "#a0c8f0",
-              },
-            },
-            {
-              id: "boundaries",
-              type: "line",
-              source: "mbtiles",
-              "source-layer": "boundaries",
-              paint: {
-                "line-color": "#a9a9a9",
-                "line-dasharray": [2, 2],
-              },
-            },
-            {
-              id: "streets",
-              type: "line",
-              source: "mbtiles",
-              "source-layer": "streets",
-              paint: {
-                "line-color": "#d4d4d4",
-                "line-width": 1.5,
-              },
-            },
-            {
-              id: "buildings",
-              type: "fill",
-              source: "mbtiles",
-              "source-layer": "buildings",
-              minzoom: 14,
-              paint: {
-                "fill-color": "#dcdcdc",
-                "fill-outline-color": "#c0c0c0",
-              },
-            },
-            {
-              id: "pois",
-              type: "symbol",
-              source: "mbtiles",
-              "source-layer": "pois",
-              minzoom: 16,
-              layout: {
-                "text-field": ["get", "name"],
-                "text-size": 10,
-                "text-anchor": "top",
-                "text-offset": [0, 0.5],
-              },
-              paint: {
-                "text-color": "#666",
-                "text-halo-color": "#fff",
-                "text-halo-width": 0.5,
-              },
-            },
-            {
-              id: "street_labels",
-              type: "symbol",
-              source: "mbtiles",
-              "source-layer": "street_labels",
-              minzoom: 15,
-              layout: {
-                "symbol-placement": "line",
-                "text-field": ["get", "name"],
-                "text-size": 10,
-              },
-              paint: {
-                "text-color": "#767676",
-                "text-halo-color": "#fff",
-                "text-halo-width": 1,
-              },
-            },
-            {
-              id: "place_labels",
-              type: "symbol",
-              source: "mbtiles",
-              "source-layer": "place_labels",
-              layout: {
-                "text-field": ["get", "name"],
-                "text-size": 12,
-              },
-              paint: {
-                "text-color": "#333333",
-                "text-halo-color": "#ffffff",
-                "text-halo-width": 1,
-              },
-            },
-          ],
-        }}
-      >
-        <Camera
-          zoomLevel={selectedMode === "geometries" && getRegionForGeometry ? undefined : 16}
-          
-          bounds={
-            selectedMode === "geometries" && getRegionForGeometry
-              ? {
-                  ne: [
-                    getRegionForGeometry.longitude + getRegionForGeometry.longitudeDelta / 2,
-                    getRegionForGeometry.latitude + getRegionForGeometry.latitudeDelta / 2,
-                  ],
-                  sw: [
-                    getRegionForGeometry.longitude - getRegionForGeometry.longitudeDelta / 2,
-                    getRegionForGeometry.latitude - getRegionForGeometry.latitudeDelta / 2,
-                  ],
-                  paddingBottom: 20,
-                  paddingLeft: 20,
-                  paddingRight: 20,
-                  paddingTop: 20,
-                }
-              : undefined
-          }
-          centerCoordinate={
-            selectedMode === "geometries" && getRegionForGeometry
-              ? undefined
-              : [
-                  selectedMode === "markers"
-                    ? selectedPoint
-                      ? selectedPoint.lng
-                      : location
-                        ? location.lng
-                        : DEFAULT_LOCATION.longitude
-                    : location
-                      ? location.lng
-                      : DEFAULT_LOCATION.longitude,
-                  selectedMode === "markers"
-                    ? selectedPoint
-                      ? selectedPoint.lat
-                      : location
-                        ? location.lat
-                        : DEFAULT_LOCATION.latitude
-                    : location
-                      ? location.lat
-                      : DEFAULT_LOCATION.latitude
-                ]
-          }
-          animationMode="flyTo"
-          animationDuration={1000}
-        />
-        {hasLocationPermission && <UserLocation />}
-        {geometries && geometries.length > 0 && (
-          <ShapeSource id="routeSource" shape={formatProjectGeometryToGeoJSON(geometries)}>
-            {/* 1. Layer pour remplir l'intérieur (Polygone) */}
-            <FillLayer
-              id="routeFill"
-              style={{
-                fillColor: ['get', 'fillColor'],
-                fillOpacity: ['get', 'fillOpacity'],
-              }}
-            />
-            
-            {/* 2. Layer pour tracer le contour (Ligne) */}
-            <LineLayer
-              id="routeLine"
-              style={{
-                lineColor: ['get', 'color'],
-                lineWidth: ['get', 'weight'],
-                lineOpacity: ['get', 'opacity'],
-                lineCap: "round",
-                lineJoin: "round",
-              }}
-            />
-          </ShapeSource>
-        )}
-        {mapMarkers.map((loc, index) => (
-          <PointAnnotation
-            key={loc.id}
-            id={loc.id}
-            coordinate={[loc.lng, loc.lat]}
-            anchor={{ x: 0.5, y: 1 }}
-            onSelected={() => {
-              setSelectedPoint(loc);
-              setSelectedMode("markers");
-            }}
-          >
-            <Text style={styles.markerEmoji}>📍</Text>
-          </PointAnnotation>
-        ))}
-      </MapView>
+      <Map mapMarkers={mapMarkers} geometries={geometries} selectedMode={selectedMode} selectedPoint={selectedPoint} selectedGeometry={selectedGeometry} setSelectedPoint={setSelectedPoint} setSelectedMode={setSelectedMode} location={location} hasLocationPermission={hasLocationPermission} />
       {mapMarkers.length > 0 && (
         <Pressable style={styles.topRightButton} onPress={() => handleDeleteAllPoints()}>
           <FontAwesome size={24} name="trash" color="red" />

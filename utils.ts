@@ -1,3 +1,7 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Geometry } from "./types";
+import { FeatureCollection } from "geojson";
+
 export const verifieQRCodeData = (data: string) => {
   let json;
   try {
@@ -25,4 +29,66 @@ export const verifieQRCodeData = (data: string) => {
     return true;
   }
   return false;
+};
+
+export const rightProject = async (
+  projetctId: string
+): Promise<boolean> => {
+  try {
+    const storedProjectId = await AsyncStorage.getItem("projectId");
+    if (storedProjectId === null) {
+      console.warn("No project ID found in storage.");
+      return false;
+    }
+    return storedProjectId === JSON.stringify(projetctId);
+  } catch (e) {
+    console.error("Error checking project ID from storage", e);
+    return false;
+  }
+};
+
+export const formatProjectGeometryToGeoJSON = (data: Geometry[]): FeatureCollection => {
+  return {
+    type: "FeatureCollection",
+    features: data.map((geom) => {
+      const rawCoords = geom.data.coordinates as number[][];
+      const swappedCoords = rawCoords.map(coord => [coord[1], coord[0]]);
+
+      let geometryObject: any;
+
+      if (geom.type === "polygon") {
+        if (swappedCoords.length > 0) {
+          const first = swappedCoords[0];
+          const last = swappedCoords[swappedCoords.length - 1];
+          
+          if (first[0] !== last[0] || first[1] !== last[1]) {
+            swappedCoords.push(first);
+          }
+        }
+        
+        geometryObject = {
+          type: "Polygon",
+          coordinates: [swappedCoords],
+        };
+      } else {
+        geometryObject = {
+          type: "LineString",
+          coordinates: swappedCoords,
+        };
+      }
+
+      return {
+        type: "Feature",
+        properties: {
+          comment: geom.comment,
+          fillColor: geom.data.style?.fillColor || "#000000",
+          color: geom.data.style?.color || "#000000",
+          weight: geom.data.style?.weight || 1,
+          opacity: geom.data.style?.opacity || 0.5,
+          fillOpacity: geom.data.style?.fillOpacity || 0.2,
+        },
+        geometry: geometryObject,
+      };
+    }),
+  };
 };
