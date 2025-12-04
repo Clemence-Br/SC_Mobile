@@ -1,10 +1,20 @@
-import { Text, StyleSheet } from 'react-native';
-import React, { useEffect, useMemo } from 'react';
+import { Text, Image, StyleSheet } from 'react-native';
+import { useMemo } from 'react';
 import { Camera, FillLayer, LineLayer, MapView, PointAnnotation, ShapeSource, UserLocation } from '@maplibre/maplibre-react-native';
 import { formatProjectGeometryToGeoJSON } from '../utils';
 import { Geometry, InterestPoint } from '../types';
 import { useAssets } from 'expo-asset';
 import { Feature, GeoJsonProperties, Geometry as GeoJsonGeometry} from 'geojson';
+
+// Import measure icons
+import BlocsIcon from '../assets/measures/blocs.svg';
+import HerasBarrierIcon from '../assets/measures/heras_barrier.svg';
+import MachineIcon from '../assets/measures/machine.svg';
+import ObstaclesIcon from '../assets/measures/obstacles.svg';
+import PlotIcon from '../assets/measures/plot.svg';
+import QuestionIcon from '../assets/measures/question.svg';
+import SlideIcon from '../assets/measures/slide.svg';
+import VaubanBarrierIcon from '../assets/measures/vauban_barrier.svg';
 
 const DEFAULT_LOCATION = {
   latitude: 48.5734053,
@@ -76,6 +86,27 @@ export default function Map({
       longitudeDelta: (maxLng - minLng) * 1.5,
     };
   }, [selectedGeometry]);
+
+  const getMarkerIcon = (type: string) => {
+    const iconProps = { width: 30, height: 30 };
+
+    switch (type) {
+      case "Glissières béton armé (GBA)":
+        return <SlideIcon {...iconProps} />;
+      case "Barrières Vauban":
+        return <VaubanBarrierIcon {...iconProps} />;
+      case "Barrières Héras":
+        return <HerasBarrierIcon {...iconProps} />;
+      case "Engins de blocage":
+        return <MachineIcon {...iconProps} />;
+      case "Blocs de béton":
+        return <BlocsIcon {...iconProps} />;
+      case "Obstacles":
+        return <ObstaclesIcon {...iconProps} />;
+      default:
+        return <PlotIcon {...iconProps} />;
+    }
+  };
 
   if (!assets?.[0].localUri) {
     return null;
@@ -289,8 +320,7 @@ export default function Map({
             setSelectedMode("markers");
           }}
         >
-          {/* <Text style={styles.markerEmoji}>📍</Text> */}
-          <Text style={styles.markerEmoji}>{(loc as any).equipmentType ? '🛠️' : '📍'}</Text>
+          { (loc as any).equipmentType ? getMarkerIcon((loc as any).equipmentType) : <Text style={{fontSize: 20}}>📍</Text> }
         </PointAnnotation>
       ))}
       {clickedLocation && selectedMode === "create_marker" && (
@@ -306,32 +336,3 @@ export default function Map({
     </MapView>
   );
 }
-
-const styles = StyleSheet.create({
-  topRightButton: {
-    position: 'absolute',
-    top: 20,
-    right: 20,
-    width: 50,
-    height: 50,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'white',
-    padding: 12,
-    borderRadius: 8,
-    elevation: 6,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.27,
-    shadowRadius: 4.65,
-  },
-  loadingOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(255, 255, 255, 0.7)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  markerEmoji: {
-    fontSize: 24,
-  },
-});
