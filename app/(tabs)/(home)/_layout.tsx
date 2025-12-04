@@ -18,8 +18,8 @@ export default function HomeLayout() {
       <Stack.Screen
         name="index"
         options={{ 
-            title: "Ajouter un point d'intérêt",
-            animation: "none" 
+          title: "Carte",
+          animation: "none" 
         }}
       />
     </Stack>

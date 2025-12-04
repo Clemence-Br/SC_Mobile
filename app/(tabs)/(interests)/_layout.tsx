@@ -18,10 +18,6 @@ export default function Layout() {
         name="interests"
         options={{ animation: "none", title: "Points d'intérêts", }}
       />
-      <Stack.Screen
-        name="interests_map"
-        options={{ animation: "none", title: "Carte des points d'intérêts", }}
-      />
     </Stack>
   );
 }

@@ -16,7 +16,7 @@ export default function TabLayout() {
         <Tabs.Screen
           name="(home)"
           options={{
-            title: "Ajouter un point d'intérêt",
+            title: "Carte",
             tabBarIcon: ({ color }) => (
               <FontAwesome size={24} name="map" color={color} />
             ),
