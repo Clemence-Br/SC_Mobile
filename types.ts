@@ -30,3 +30,15 @@ export type Geometry = {
   };
   comment: string;
 };
+
+export type SecurityMeasure = {
+  id: string;
+  lat: number;
+  lng: number;
+  title: string;
+  comment: string;
+  installDate: Date | null;
+  uninstallDate: Date | null;
+  equipmentType: string;
+  order: number;
+};

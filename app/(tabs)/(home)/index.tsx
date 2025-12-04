@@ -1,8 +1,8 @@
 import { useAssets } from 'expo-asset';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Pressable, Alert } from 'react-native';
-import { Geometry, InterestPoint } from '../../../types';
-import { getInterestPoints, deleteInterestPoints, getProjectGeometry } from '../../../api';
+import { StyleSheet, Pressable, Alert, Button } from 'react-native';
+import { Geometry, InterestPoint, SecurityMeasure } from '../../../types';
+import { getInterestPoints, deleteInterestPoints, getProjectGeometry, getSecurityMeasures, reOrderMarkersAfterDelete } from '../../../api';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome, FontAwesome6 } from "@expo/vector-icons";
 import * as Location from "expo-location";
@@ -20,10 +20,11 @@ export default function InterestsMap() {
     null
   );
 
-  const [mapMarkers, setMapMarkers] = useState<Omit<InterestPoint, "images" | "comment">[]>([]);
-  const [geometries, setGeometries] = useState<Geometry[] | null>(null);
+  const [mapMarkers, setMapMarkers] = useState<Omit<InterestPoint, "images">[]>([]);
+  const [securityMeasures, setSecurityMeasures] = useState<SecurityMeasure[]>([]);
+  const [geometries, setGeometries] = useState<Geometry[]>([]);
 
-  const [selectedPoint, setSelectedPoint] = useState<Omit<InterestPoint, "images" | "comment"> | null>(null);
+  const [selectedPoint, setSelectedPoint] = useState<Omit<InterestPoint, "images"> | null>(null);
   const [selectedGeometry, setSelectedGeometry] = useState<Geometry | null>(null);
 
   const [selectedMode, setSelectedMode] = useState<"markers" | "geometries" | "create_marker">("markers");
@@ -51,7 +52,11 @@ export default function InterestsMap() {
   const loadData = async () => {
     const interestPoints = (await getInterestPoints()) || [];
     setMapMarkers(interestPoints);
-    setSelectedPoint(interestPoints.find((point) => point.order === 1) || null);
+
+    const securityMeasures = (await getSecurityMeasures()) || [];
+    setSecurityMeasures(securityMeasures);
+
+    setSelectedPoint(interestPoints.concat(securityMeasures as any).find((point) => point.order === 1) || null);
 
     // Load geometry
     const projectGeometry = (await getProjectGeometry()) || [];
@@ -69,6 +74,7 @@ export default function InterestsMap() {
           style: "destructive",
           onPress: async () => {
             await deleteInterestPoints(pointId);
+            await reOrderMarkersAfterDelete(selectedPoint?.order || 1);
             await loadData();
           },
         },
@@ -83,14 +89,15 @@ export default function InterestsMap() {
 
   const handleDeleteAllPoints = async () => {
     Alert.alert(
-      "Supprimer tous les points",
-      "Voulez vous vraiment supprimer tous les points d'intérêts ?",
+      "Supprimer tous vos points",
+      "Voulez vous vraiment supprimer vos les points d'intérêts ?",
       [
         { 
           text: "Supprimer",
           style: "destructive",
           onPress: async () => {
-            await AsyncStorage.clear()
+            await AsyncStorage.removeItem("interestPoints");
+            await reOrderMarkersAfterDelete();
             await loadData();
           }
         },
@@ -104,10 +111,11 @@ export default function InterestsMap() {
   };
 
   const handlePrevious = () => {
-    if (selectedMode === "markers" && mapMarkers.length > 0) {
-      const currentIndex = mapMarkers.findIndex((point) => point.id === selectedPoint?.id);
-      const previousIndex = (currentIndex - 1 + mapMarkers.length) % mapMarkers.length;
-      setSelectedPoint(mapMarkers[previousIndex]);
+    if (selectedMode === "markers" && mapMarkers.concat(securityMeasures as any).length > 0) {
+      const allPoints = mapMarkers.concat(securityMeasures as any).sort((a, b) => (a.order || 1) - (b.order || 1));
+      const currentIndex = allPoints.findIndex((point) => point.id === selectedPoint?.id);
+      const previousIndex = (currentIndex - 1 + allPoints.length) % allPoints.length;
+      setSelectedPoint(allPoints[previousIndex]);
     } else if (selectedMode === "geometries" && geometries && geometries.length > 0) {
       const currentIndex = geometries.findIndex((geom) => geom === selectedGeometry);
       const previousIndex = (currentIndex - 1 + geometries.length) % geometries.length;
@@ -116,10 +124,11 @@ export default function InterestsMap() {
   };
 
   const handleNext = () => {
-    if (selectedMode === "markers" && mapMarkers.length > 0) {
-      const currentIndex = mapMarkers.findIndex((point) => point.id === selectedPoint?.id);
-      const nextIndex = (currentIndex + 1) % mapMarkers.length;
-      setSelectedPoint(mapMarkers[nextIndex]);
+    if (selectedMode === "markers" && mapMarkers.concat(securityMeasures as any).length > 0) {
+      const allPoints = mapMarkers.concat(securityMeasures as any).sort((a, b) => (a.order || 1) - (b.order || 1));
+      const currentIndex = allPoints.findIndex((point) => point.id === selectedPoint?.id);
+      const nextIndex = (currentIndex + 1) % allPoints.length;
+      setSelectedPoint(allPoints[nextIndex]);
     } else if (selectedMode === "geometries" && geometries && geometries.length > 0) {
       const currentIndex = geometries.findIndex((geom) => geom === selectedGeometry);
       const nextIndex = (currentIndex + 1) % geometries.length;
@@ -160,7 +169,8 @@ export default function InterestsMap() {
 
   return (
     <>
-      <Map mapMarkers={mapMarkers} geometries={geometries} selectedMode={selectedMode} selectedPoint={selectedPoint} selectedGeometry={selectedGeometry} setSelectedPoint={setSelectedPoint} setSelectedMode={setSelectedMode} location={location} hasLocationPermission={hasLocationPermission} clickedLocation={clickedLocation} handleClickedLocation={handleClickedLocation}/>
+      {/* <Button title="Delete" onPress={async () => await AsyncStorage.clear()} /> */}
+      <Map allMarkers={mapMarkers.concat(securityMeasures)} geometries={geometries} selectedMode={selectedMode} selectedPoint={selectedPoint} selectedGeometry={selectedGeometry} setSelectedPoint={setSelectedPoint} setSelectedMode={setSelectedMode} location={location} hasLocationPermission={hasLocationPermission} clickedLocation={clickedLocation} handleClickedLocation={handleClickedLocation}/>
       {mapMarkers.length > 0 && (
         <Pressable style={styles.topRightButton} onPress={() => handleDeleteAllPoints()}>
           <FontAwesome size={24} name="trash" color="red" />

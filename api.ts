@@ -1,8 +1,9 @@
 import { MapMarker } from "react-native-leaflet-view";
-import { InterestPoint, InterestPointForUpload, Geometry } from "./types";
+import { InterestPoint, InterestPointForUpload, Geometry, SecurityMeasure } from "./types";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Crypto from "expo-crypto";
 import { File } from "expo-file-system";
+import { formatSecurityMeasures } from "./utils";
 
 export const formatDataMarkers = (
   interestPoints: InterestPoint[]
@@ -59,7 +60,6 @@ export const getInterestPoints = async () => {
   try {
     const jsonValue = await AsyncStorage.getItem("interestPoints");
     const jsonParse = jsonValue != null ? JSON.parse(jsonValue) : [];
-    //console.log(jsonParse);
     return jsonParse as InterestPoint[];
   } catch (e) {
     console.error("Error reading interest points from storage", e);
@@ -79,7 +79,8 @@ export const setInterestPoints = async (points: InterestPoint[]) => {
 export const saveInterestPoint = async (point: InterestPoint) => {
   try {
     const existingPoints = (await getInterestPoints()) || [];
-    const order = existingPoints.length + 1;
+    const securityMeasures = (await getSecurityMeasures()) || [];
+    const order = securityMeasures.length + existingPoints.length + 1;
     const pointWithId = { ...point, id: Crypto.randomUUID(), order };
     existingPoints.push(pointWithId);
     await setInterestPoints(existingPoints);
@@ -171,6 +172,7 @@ export const getProjectData = async (
     const data = await response.json();
 
     await AsyncStorage.setItem("geometries", JSON.stringify(data.geometries));
+    await AsyncStorage.setItem("securityMeasures", JSON.stringify(formatSecurityMeasures(data.securityMeasures)));
     await AsyncStorage.setItem("projectId", JSON.stringify(data.id));
     return true;
   } catch (e) {
@@ -206,3 +208,69 @@ export const getProjectGeometry = async (): Promise<Geometry[]> => {
     return [];
   }
 };
+
+export const setSecurityMeasures = async (measures: SecurityMeasure[]) => {
+  try {
+    const jsonValue = JSON.stringify(measures);
+    await AsyncStorage.setItem("securityMeasures", jsonValue);
+  } catch (e) {
+    console.error("Error saving security measures to storage", e);
+  }
+};
+
+export const getSecurityMeasures = async (): Promise<SecurityMeasure[]> => {
+  try {
+    const jsonValue = await AsyncStorage.getItem("securityMeasures");
+    const securityMeasures = jsonValue != null ? JSON.parse(jsonValue) : [];
+    return securityMeasures as SecurityMeasure[];
+  } catch (e) {
+    console.error("Error reading security measures from storage", e);
+    return [];
+  }
+}
+
+export const reOrderMarkersAfterDelete = async (deletedOrder?: number) => {
+  try {
+    const existingPoints = (await getInterestPoints()) || [];
+    const existingSecurityMeasures = (await getSecurityMeasures()) || [];
+
+    if (deletedOrder === undefined) {
+      if(existingPoints.length === 0) {
+        // No interest points to reorder, Only security measures
+        const reorderedSecurityMeasures = existingSecurityMeasures.map((measure, index) => ({
+          ...measure,
+          order: index + 1,
+        }));
+        await setSecurityMeasures(reorderedSecurityMeasures);
+        return;
+      }
+      return;
+    }
+
+    const reorderedPoints = existingPoints.map((point) => {
+      if (point.order > deletedOrder) {
+        return {
+          ...point,
+          order: point.order - 1,
+        };
+      }
+      return point;
+    });
+
+    await setInterestPoints(reorderedPoints);
+
+    const reorderedSecurityMeasures = existingSecurityMeasures.map((measure) => {
+      if (measure.order > deletedOrder) {
+        return {
+          ...measure,
+          order: measure.order - 1,
+        };
+      }
+      return measure;
+    });
+
+    await setSecurityMeasures(reorderedSecurityMeasures);
+  } catch (e) {
+    console.error("Error reordering interest points after deletion", e);
+  }
+}
