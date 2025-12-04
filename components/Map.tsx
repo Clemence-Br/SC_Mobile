@@ -13,14 +13,14 @@ const DEFAULT_LOCATION = {
 
 interface MapProps {
   // Data
-  mapMarkers: Omit<InterestPoint, "images" | "comment">[];
+  allMarkers: Omit<InterestPoint, "images">[];
   geometries: Geometry[] | null;
 
   // State
   selectedMode: "markers" | "geometries" | "create_marker";
-  selectedPoint: Omit<InterestPoint, "images" | "comment"> | null;
+  selectedPoint: Omit<InterestPoint, "images"> | null;
   selectedGeometry: Geometry | null;
-  setSelectedPoint: React.Dispatch<React.SetStateAction<Omit<InterestPoint, "images" | "comment"> | null>>;
+  setSelectedPoint: React.Dispatch<React.SetStateAction<Omit<InterestPoint, "images"> | null>>;
   setSelectedMode: React.Dispatch<React.SetStateAction<"markers" | "geometries" | "create_marker">>;
 
   // Location
@@ -33,7 +33,7 @@ interface MapProps {
 }
 
 export default function Map({
-  mapMarkers,
+  allMarkers,
   geometries,
   selectedMode,
   selectedPoint,
@@ -229,6 +229,8 @@ export default function Map({
         centerCoordinate={
           selectedMode === "geometries" && getRegionForGeometry
             ? undefined
+            : selectedMode === "create_marker" && clickedLocation
+            ? [clickedLocation.lng, clickedLocation.lat-0.001]
             : [
                 selectedMode === "markers"
                   ? selectedPoint
@@ -258,6 +260,7 @@ export default function Map({
         <ShapeSource id="routeSource" shape={formatProjectGeometryToGeoJSON(geometries)}>
           <FillLayer
             id="routeFill"
+            filter={['==', '$type', 'Polygon']}
             style={{
               fillColor: ['get', 'fillColor'],
               fillOpacity: ['get', 'fillOpacity'],
@@ -275,7 +278,7 @@ export default function Map({
           />
         </ShapeSource>
       )}
-      {mapMarkers.map((loc, index) => (
+      {allMarkers.map((loc, index) => (
         <PointAnnotation
           key={loc.id}
           id={loc.id}
@@ -286,7 +289,8 @@ export default function Map({
             setSelectedMode("markers");
           }}
         >
-          <Text style={styles.markerEmoji}>📍</Text>
+          {/* <Text style={styles.markerEmoji}>📍</Text> */}
+          <Text style={styles.markerEmoji}>{(loc as any).equipmentType ? '🛠️' : '📍'}</Text>
         </PointAnnotation>
       ))}
       {clickedLocation && selectedMode === "create_marker" && (

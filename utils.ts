@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Geometry } from "./types";
+import { Geometry, SecurityMeasure } from "./types";
 import { FeatureCollection } from "geojson";
 
 export const verifieQRCodeData = (data: string) => {
@@ -91,4 +91,17 @@ export const formatProjectGeometryToGeoJSON = (data: Geometry[]): FeatureCollect
       };
     }),
   };
+};
+
+export const formatSecurityMeasures = (unformatedMeasures: any[]): SecurityMeasure[] => {
+  return unformatedMeasures.map((measure: any, index: number) => {
+    const { posX, posY, equipment, ...rest } = measure;
+    return {
+    ...rest,
+    lat: posX,
+    lng: posY,
+    order: index + 1,
+    equipmentType: equipment.name
+    };
+  });
 };

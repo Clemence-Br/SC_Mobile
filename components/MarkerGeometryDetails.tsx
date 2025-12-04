@@ -7,7 +7,7 @@ interface MarkerGeometryDetailsProps {
   handlePrevious: () => void;
   handleNext: () => void;
   selectedMode: "markers" | "geometries";
-  selectedPoint: Omit<InterestPoint, "images" | "comment"> | null;
+  selectedPoint: Omit<InterestPoint, "images"> | null;
   selectedGeometry: Geometry | null;
   handleDeletePoint: (id: string) => void;
 }
@@ -45,7 +45,7 @@ export default function MarkerGeometryDetails({handlePrevious, handleNext, selec
             ?  selectedPoint?.title ? selectedPoint.title : `Point ${selectedPoint?.order}`
             : selectedGeometry?.comment}
         </Text>
-        {selectedMode === "markers" && <Pressable style={({ pressed }) => [
+        {selectedMode === "markers" && !(selectedPoint as any).equipmentType && <Pressable style={({ pressed }) => [
           {
             padding: 5,
             borderRadius: 5,
@@ -56,8 +56,18 @@ export default function MarkerGeometryDetails({handlePrevious, handleNext, selec
         </Pressable>}
       </View>
       <Text style={{ marginTop: 5, fontSize: 14, color: '#555', textAlign: 'center' }}>{selectedMode === "markers" 
-          ? `Lat: ${selectedPoint?.lat.toFixed(5)}, Lng: ${selectedPoint?.lng.toFixed(5)}` 
+          ? selectedPoint?.comment
           : selectedGeometry?.comment}</Text>
+      {selectedMode === "markers" && (selectedPoint as any).equipmentType &&
+        <>
+          <Text style={{ marginTop: 5, fontSize: 14, color: '#555', textAlign: 'center' }}>
+            Installation: {(selectedPoint as any)?.installDate ? new Date((selectedPoint as any)?.installDate).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }): 'N/A'}
+          </Text>
+          <Text style={{ marginTop: 5, fontSize: 14, color: '#555', textAlign: 'center' }}>
+            Désinstallation: {(selectedPoint as any)?.uninstallDate ? new Date((selectedPoint as any)?.uninstallDate).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }): 'N/A'}
+          </Text>
+        </>
+      }
       {selectedMode === "markers" && selectedPoint && <OpenMapButon lat={selectedPoint.lat} lng={selectedPoint.lng} />}
     </View>
     <Pressable
