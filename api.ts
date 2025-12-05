@@ -172,7 +172,10 @@ export const getProjectData = async (
     const data = await response.json();
 
     await AsyncStorage.setItem("geometries", JSON.stringify(data.geometries));
-    await AsyncStorage.setItem("securityMeasures", JSON.stringify(formatSecurityMeasures(data.securityMeasures)));
+     
+    // Fix for not adding security measures to the app
+    //await AsyncStorage.setItem("securityMeasures", JSON.stringify(formatSecurityMeasures(data.securityMeasures)));
+    
     await AsyncStorage.setItem("projectId", JSON.stringify(data.id));
     return true;
   } catch (e) {
