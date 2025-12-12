@@ -3,7 +3,7 @@ stages:
 
 build_job:
   stage: build
-  image: reactnativecommunity/react-native-android:latest-18
+  image: reactnativecommunity/react-native-android:latest
 
   variables:
     # Optimisation de la mémoire pour Gradle
