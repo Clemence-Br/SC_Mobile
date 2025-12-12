@@ -3,6 +3,7 @@
     "name": "sc_mobile",
     "slug": "sc_mobile",
     "scheme": "sc-mobile",
+    "owenr": "strascode",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
