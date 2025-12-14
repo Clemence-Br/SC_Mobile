@@ -37,8 +37,8 @@ export type SecurityMeasure = {
   lng: number;
   title: string;
   comment: string;
-  installDate: Date | null;
-  uninstallDate: Date | null;
+  installDate: string | null;
+  uninstallDate: string | null;
   equipmentType: string;
   order: number;
 };

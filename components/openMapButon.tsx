@@ -23,7 +23,11 @@ const startNavigation = (lat: number, lng: number) => {
 
 export default function OpenMapButon({lat, lng}: {lat: number, lng: number}) {
   return (
-    <Pressable style={{marginTop: 10, padding: 10, backgroundColor: '#f0f0f0', borderRadius: 8}} onPress={() => startNavigation(lat, lng)}>
+    <Pressable 
+      testID="open-map-button"
+      style={{marginTop: 10, padding: 10, backgroundColor: '#f0f0f0', borderRadius: 8}} 
+      onPress={() => startNavigation(lat, lng)}
+    >
       <FontAwesome size={24} name="map-marker" />
     </Pressable>
   );

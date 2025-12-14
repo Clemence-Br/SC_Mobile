@@ -3,19 +3,6 @@ import { InterestPoint, InterestPointForUpload, Geometry, SecurityMeasure } from
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Crypto from "expo-crypto";
 import { File } from "expo-file-system";
-import { formatSecurityMeasures } from "./utils";
-
-export const formatDataMarkers = (
-  interestPoints: InterestPoint[]
-): MapMarker[] => {
-  const markers: MapMarker[] = interestPoints.map((point) => ({
-    position: { lat: point.lat, lng: point.lng },
-    icon: "📍",
-    size: [32, 32],
-    title: `Marqueur ${point.order}`,
-  }));
-  return markers;
-};
 
 const formatDataForUpload = async (
   interestPoints: InterestPoint[]
