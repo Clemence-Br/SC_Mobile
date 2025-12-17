@@ -12,7 +12,7 @@ export const verifieQRCodeData = (data: string) => {
 
   const correctIpAddresses =
     json.ipAddresses &&
-    Array.isArray(json.ipAddresses) &&
+    Array.isArray(json.ipAddresses) && json.ipAddresses.length > 0 &&
     json.ipAddresses.every((ip: any) => typeof ip === "string");
   const correctPort = json.port && typeof json.port === "number";
   const uuidRegex =

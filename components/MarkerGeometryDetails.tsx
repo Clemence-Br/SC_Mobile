@@ -34,6 +34,7 @@ export default function MarkerGeometryDetails({handlePrevious, handleNext, selec
     }}
   >
     <Pressable
+      testID="previous-button"
       style={{backgroundColor: '#f0f0f0', padding: 10, borderRadius: 8}}
       onPress={handlePrevious}
     >
@@ -45,7 +46,9 @@ export default function MarkerGeometryDetails({handlePrevious, handleNext, selec
             ?  selectedPoint?.title ? selectedPoint.title : `Point ${selectedPoint?.order}`
             : selectedGeometry?.comment}
         </Text>
-        {selectedMode === "markers" && !(selectedPoint as any).equipmentType && <Pressable style={({ pressed }) => [
+        {selectedMode === "markers" && selectedPoint && !(selectedPoint as any).equipmentType && <Pressable 
+          testID="delete-button"
+          style={({ pressed }) => [
           {
             padding: 5,
             borderRadius: 5,
@@ -58,7 +61,7 @@ export default function MarkerGeometryDetails({handlePrevious, handleNext, selec
       <Text style={{ marginTop: 5, fontSize: 14, color: '#555', textAlign: 'center' }}>{selectedMode === "markers" 
           ? selectedPoint?.comment
           : selectedGeometry?.comment}</Text>
-      {selectedMode === "markers" && (selectedPoint as any).equipmentType &&
+      {selectedMode === "markers" && selectedPoint && (selectedPoint as any).equipmentType &&
         <>
           <Text style={{ marginTop: 5, fontSize: 14, color: '#555', textAlign: 'center' }}>
             {(selectedPoint as any)?.equipmentType} | {(selectedPoint as any)?.equipmentCount ? (selectedPoint as any)?.equipmentCount : 'N/A'}
@@ -74,6 +77,7 @@ export default function MarkerGeometryDetails({handlePrevious, handleNext, selec
       {selectedMode === "markers" && selectedPoint && <OpenMapButon lat={selectedPoint.lat} lng={selectedPoint.lng} />}
     </View>
     <Pressable
+      testID="next-button"
       style={{backgroundColor: '#f0f0f0', padding: 10, borderRadius: 8}}
       onPress={handleNext}
     >
