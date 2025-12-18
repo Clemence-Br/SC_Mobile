@@ -1,7 +1,55 @@
 stages:
+  - test
+  - coverage
   - build
 
-build_job:
+test:
+  image: public.ecr.aws/docker/library/node:iron-trixie-slim
+  stage: test
+
+  before_script:
+    - npm install
+
+  script:
+    - echo "Running tests..."
+    - npm test
+
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "master"
+  
+  artifacts:
+    when: always
+    reports:
+      junit: junit.xml
+    expire_in: 30 days
+
+coverage:
+  image: public.ecr.aws/docker/library/node:iron-trixie-slim
+  stage: coverage
+
+  before_script:
+    - npm install
+
+  script:
+    - echo "Running tests with coverage..."
+    - npm run test:coverage
+    - echo "Coverage report generated"
+  coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "master"
+  artifacts:
+    when: always
+    paths:
+      - coverage/
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/cobertura-coverage.xml
+    expire_in: 30 days
+
+build_android:
   stage: build
   image: reactnativecommunity/react-native-android:latest
 
@@ -40,4 +88,4 @@ build_job:
   artifacts:
     paths:
       - app-${CI_COMMIT_TAG}.apk
-    expire_in: 1 week
+    expire_in: 30 days
