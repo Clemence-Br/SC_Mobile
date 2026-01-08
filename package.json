@@ -67,13 +67,16 @@
     "forceExit": true,
     "reporters": [
       "default",
-      ["jest-junit", {
-        "outputName": "junit.xml",
-        "classNameTemplate": "{classname}",
-        "titleTemplate": "{title}",
-        "ancestorSeparator": " › ",
-        "usePathForSuiteName": true
-      }]
+      [
+        "jest-junit",
+        {
+          "outputName": "junit.xml",
+          "classNameTemplate": "{classname}",
+          "titleTemplate": "{title}",
+          "ancestorSeparator": " › ",
+          "usePathForSuiteName": true
+        }
+      ]
     ]
   },
   "devDependencies": {

@@ -1,8 +1,9 @@
 import { MapMarker } from "react-native-leaflet-view";
-import { InterestPoint, InterestPointForUpload, Geometry, SecurityMeasure } from "./types";
+import { InterestPoint, InterestPointForUpload, Geometry, SecurityMeasure, Team, Project } from "./types";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Crypto from "expo-crypto";
 import { File } from "expo-file-system";
+import { formatSecurityMeasures } from "./utils";
 
 const formatDataForUpload = async (
   interestPoints: InterestPoint[]
@@ -149,8 +150,8 @@ export const getProjectData = async (
   try {
     // Clear exitsting data before receiving new data
     await AsyncStorage.clear();
-    console.log(`Receiving project data from ${baseUrl}/pull/${projetctId}`);
-    const response = await fetch(`${baseUrl}/pull/${projetctId}`);
+    console.log(`Receiving project data from ${baseUrl}/pull/project/${projetctId}`);
+    const response = await fetch(`${baseUrl}/pull/project/${projetctId}`);
     
     if (!response.ok) {
       return false;
@@ -159,11 +160,8 @@ export const getProjectData = async (
     const data = await response.json();
 
     await AsyncStorage.setItem("geometries", JSON.stringify(data.geometries));
-     
-    // Fix for not adding security measures to the app
-    //await AsyncStorage.setItem("securityMeasures", JSON.stringify(formatSecurityMeasures(data.securityMeasures)));
     
-    await AsyncStorage.setItem("projectId", JSON.stringify(data.id));
+    await AsyncStorage.setItem("project", JSON.stringify({id: data.id, name: data.name, beginsAt: data.beginsAt, endsAt: data.endsAt}));
     return true;
   } catch (e) {
     console.error("Error receiving project data:", e);
@@ -264,3 +262,38 @@ export const reOrderMarkersAfterDelete = async (deletedOrder?: number) => {
     console.error("Error reordering interest points after deletion", e);
   }
 }
+
+export const getProject = async (): Promise<Project | null> => {
+  try {
+    const jsonValue = await AsyncStorage.getItem("project");
+    const project = jsonValue != null ? JSON.parse(jsonValue) : null;
+    return project as Project;
+  } catch (e) {
+    console.error("Error reading security measures from storage", e);
+    return null;
+  }
+}
+
+export const getTeamSchedule = async (
+  baseUrl: string,
+  teamId: string,
+): Promise<boolean> => {
+  try {
+    console.log(`Receiving team schedule data from ${baseUrl}/pull/team/${teamId}`);
+    const response = await fetch(`${baseUrl}/pull/team/${teamId}`);
+    
+    if (!response.ok) {
+      return false;
+    }
+
+    const data = await response.json();
+     
+    await AsyncStorage.setItem("securityMeasures", JSON.stringify(formatSecurityMeasures(data.measures)));
+    
+    await AsyncStorage.setItem("project", JSON.stringify({id: data.project.id, name: data.project.name, beginsAt: data.project.beginsAt, endsAt: data.project.endsAt}));
+    return true;
+  } catch (e) {
+    console.error("Error receiving project data:", e);
+    return true;
+  }
+};

@@ -1,8 +1,8 @@
 import { useAssets } from 'expo-asset';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Pressable, Alert, Button } from 'react-native';
-import { Geometry, InterestPoint, SecurityMeasure } from '../../../types';
-import { getInterestPoints, deleteInterestPoints, getProjectGeometry, getSecurityMeasures, reOrderMarkersAfterDelete } from '../../../api';
+import { StyleSheet, Pressable, Alert, Button, View, Text } from 'react-native';
+import { Geometry, InterestPoint, Project, SecurityMeasure } from '../../../types';
+import { getInterestPoints, deleteInterestPoints, getProjectGeometry, getSecurityMeasures, reOrderMarkersAfterDelete, getProject } from '../../../api';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome, FontAwesome6 } from "@expo/vector-icons";
 import * as Location from "expo-location";
@@ -20,11 +20,13 @@ export default function InterestsMap() {
     null
   );
 
+  const [project, setProject] = useState<Project | null>(null);
+
   const [mapMarkers, setMapMarkers] = useState<Omit<InterestPoint, "images">[]>([]);
   const [securityMeasures, setSecurityMeasures] = useState<SecurityMeasure[]>([]);
   const [geometries, setGeometries] = useState<Geometry[]>([]);
 
-  const [selectedPoint, setSelectedPoint] = useState<Omit<InterestPoint, "images"> | null>(null);
+  const [selectedPoint, setSelectedPoint] = useState<Omit<InterestPoint, "images"> | SecurityMeasure | null>(null);
   const [selectedGeometry, setSelectedGeometry] = useState<Geometry | null>(null);
 
   const [selectedMode, setSelectedMode] = useState<"markers" | "geometries" | "create_marker">("markers");
@@ -50,13 +52,17 @@ export default function InterestsMap() {
   };
 
   const loadData = async () => {
+    const project = await getProject();
+    setProject(project);
+
     const interestPoints = (await getInterestPoints()) || [];
     setMapMarkers(interestPoints);
 
     const securityMeasures = (await getSecurityMeasures()) || [];
     setSecurityMeasures(securityMeasures);
 
-    setSelectedPoint(interestPoints.concat(securityMeasures as any).find((point) => point.order === 1) || null);
+    const allPoints = [...interestPoints, ...securityMeasures];
+    setSelectedPoint(allPoints.find((point) => point.order === 1) || null);
 
     // Load geometry
     const projectGeometry = (await getProjectGeometry()) || [];
@@ -111,8 +117,9 @@ export default function InterestsMap() {
   };
 
   const handlePrevious = () => {
-    if (selectedMode === "markers" && mapMarkers.concat(securityMeasures as any).length > 0) {
-      const allPoints = mapMarkers.concat(securityMeasures as any).sort((a, b) => (a.order || 1) - (b.order || 1));
+    const allMarkers = [...mapMarkers, ...securityMeasures];
+    if (selectedMode === "markers" && allMarkers.length > 0) {
+      const allPoints = allMarkers.sort((a, b) => (a.order || 1) - (b.order || 1));
       const currentIndex = allPoints.findIndex((point) => point.id === selectedPoint?.id);
       const previousIndex = (currentIndex - 1 + allPoints.length) % allPoints.length;
       setSelectedPoint(allPoints[previousIndex]);
@@ -124,8 +131,9 @@ export default function InterestsMap() {
   };
 
   const handleNext = () => {
-    if (selectedMode === "markers" && mapMarkers.concat(securityMeasures as any).length > 0) {
-      const allPoints = mapMarkers.concat(securityMeasures as any).sort((a, b) => (a.order || 1) - (b.order || 1));
+    const allMarkers = [...mapMarkers, ...securityMeasures];
+    if (selectedMode === "markers" && allMarkers.length > 0) {
+      const allPoints = allMarkers.sort((a, b) => (a.order || 1) - (b.order || 1));
       const currentIndex = allPoints.findIndex((point) => point.id === selectedPoint?.id);
       const nextIndex = (currentIndex + 1) % allPoints.length;
       setSelectedPoint(allPoints[nextIndex]);
@@ -148,6 +156,7 @@ export default function InterestsMap() {
 
   useFocusEffect(
     useCallback(() => {
+      setSelectedMode("markers");
       loadData();
     }, [])
   );
@@ -170,7 +179,12 @@ export default function InterestsMap() {
   return (
     <>
       {/* <Button title="Delete" onPress={async () => await AsyncStorage.clear()} /> */}
-      <Map allMarkers={mapMarkers.concat(securityMeasures)} geometries={geometries} selectedMode={selectedMode} selectedPoint={selectedPoint} selectedGeometry={selectedGeometry} setSelectedPoint={setSelectedPoint} setSelectedMode={setSelectedMode} location={location} hasLocationPermission={hasLocationPermission} clickedLocation={clickedLocation} handleClickedLocation={handleClickedLocation}/>
+      {project && <View style={styles.projectInfo}>
+        <Text style={styles.projectName}>{project.name}</Text>
+        <Text>Date de début : {new Date(project.beginsAt).toLocaleDateString()}</Text>
+        <Text>Date de fin : {new Date(project.endsAt).toLocaleDateString()}</Text>
+      </View>}
+      <Map allMarkers={[...mapMarkers, ...securityMeasures]} geometries={geometries} selectedMode={selectedMode} selectedPoint={selectedPoint} selectedGeometry={selectedGeometry} setSelectedPoint={setSelectedPoint} setSelectedMode={setSelectedMode} location={location} hasLocationPermission={hasLocationPermission} clickedLocation={clickedLocation} handleClickedLocation={handleClickedLocation}/>
       {mapMarkers.length > 0 && (
         <Pressable style={styles.topRightButton} onPress={() => handleDeleteAllPoints()}>
           <FontAwesome size={24} name="trash" color="red" />
@@ -191,15 +205,17 @@ export default function InterestsMap() {
         <FontAwesome6 size={24} name={"shapes"} color={selectedMode === "geometries" ? "#3b82f6" : "#000"} />
       </Pressable>
 
-      <Pressable
-        style={[styles.topRightButton, { top: 200 }]}
-        onPress={() => {
-          setSelectedMode("create_marker")
-          setClickedLocation(null);
-        }}
-      >
-        <FontAwesome6 size={24} name={"plus"} color={selectedMode === "create_marker" ? "#3b82f6" : "#000"} />
-      </Pressable>
+      {securityMeasures.length === 0 && (
+        <Pressable
+          style={[styles.topRightButton, { top: 200 }]}
+          onPress={() => {
+            setSelectedMode("create_marker")
+            setClickedLocation(null);
+          }}
+        >
+          <FontAwesome6 size={24} name={"plus"} color={selectedMode === "create_marker" ? "#3b82f6" : "#000"} />
+        </Pressable>
+      )}
 
       {((selectedMode === "markers" && selectedPoint) || (selectedMode === "geometries" && selectedGeometry)) && (
         <MarkerGeometryDetails
@@ -236,5 +252,23 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.27,
     shadowRadius: 4.65,
+  },
+  projectInfo: {
+    position: 'absolute',
+    top: 20,
+    left: 20,
+    backgroundColor: 'white',
+    padding: 10,
+    borderRadius: 8,
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.27,
+    shadowRadius: 4.65,
+    zIndex: 1,
+  },
+  projectName: {
+    fontWeight: 'bold',
+    fontSize: 16,
   },
 });

@@ -19,6 +19,10 @@ export default function Layout() {
         name="receive_data"
         options={{ animation: "none", title: "Récupérer des données" }}
       />
+      <Stack.Screen
+        name="receive_team_schedule"
+        options={{ animation: "none", title: "Récupérer le planning d'une équipe" }}
+      />
     </Stack>
   );
 }

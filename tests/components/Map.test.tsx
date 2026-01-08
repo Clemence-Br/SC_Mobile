@@ -1,6 +1,6 @@
 import React from 'react';
 import { render } from '@testing-library/react-native';
-import { InterestPoint, Geometry } from '../../types';
+import { InterestPoint, Geometry, SecurityMeasure } from '../../types';
 
 // Mock expo-asset
 jest.mock('expo-asset', () => ({
@@ -192,21 +192,28 @@ describe('Map Component', () => {
     });
 
     it('should render security measure with icon', () => {
-      const securityMeasure = {
+      const securityMeasure: SecurityMeasure = {
         id: 'measure-1',
         order: 1,
-        lat: 48.5734,
-        lng: 7.7521,
+        pos: { x: 7.7521, y: 48.5734 },
         title: 'Security Measure',
         comment: 'Test Comment',
-        equipmentType: 'Barrières Vauban',
+        equipment: {
+          id: 'eq1',
+          name: 'Barrières Vauban',
+          isPolyline: false,
+          length: null,
+          description: 'Test equipment',
+        },
         equipmentCount: 5,
         installDate: '2023-01-01',
         uninstallDate: '2023-12-31',
+        install: true,
+        uninstall: true,
       };
 
       const { getByTestId } = render(
-        <Map {...defaultProps} allMarkers={[securityMeasure] as any} />
+        <Map {...defaultProps} allMarkers={[securityMeasure]} />
       );
 
       expect(getByTestId('point-annotation-measure-1')).toBeTruthy();

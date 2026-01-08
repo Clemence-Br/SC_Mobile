@@ -1,11 +1,8 @@
 import { Tabs } from "expo-router";
 import { FontAwesome } from "@expo/vector-icons";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { Button, View } from "react-native";
-import { useRouter } from "expo-router";
 
 export default function TabLayout() {
-  const router = useRouter();
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <Tabs

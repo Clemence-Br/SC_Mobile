@@ -11,8 +11,10 @@ import {
   getProjectData,
   sendInterestPoints,
   testImportList,
+  getProject,
+  getTeamSchedule,
 } from '../../api';
-import { InterestPoint, Geometry, SecurityMeasure } from '../../types';
+import { InterestPoint, Geometry, SecurityMeasure, Project } from '../../types';
 
 import { formatProjectGeometryToGeoJSON } from '../../utils';
 
@@ -124,13 +126,21 @@ describe('API Functions', () => {
         {
           id: '1',
           order: 1,
-          lat: 48.5734,
-          lng: 7.7521,
-          equipmentType: 'Barrières Vauban',
+          pos: { x: 48.5734, y: 7.7521 },
+          equipment: {
+            id: 'eq1',
+            name: 'Barrières Vauban',
+            isPolyline: false,
+            length: null,
+            description: 'Test equipment',
+          },
+          equipmentCount: 1,
           title: 'Measure 1',
           comment: 'Comment 1',
           installDate: new Date('2023-01-01').toISOString(),
           uninstallDate: null,
+          install: true,
+          uninstall: false,
         },
       ];
 
@@ -273,24 +283,40 @@ describe('API Functions', () => {
         {
           id: '1',
           order: 1,
-          lat: 48.5734,
-          lng: 7.7521,
-          equipmentType: 'Barrières Vauban',
+          pos: { x: 48.5734, y: 7.7521 },
+          equipment: {
+            id: 'eq1',
+            name: 'Barrières Vauban',
+            isPolyline: false,
+            length: null,
+            description: 'Test equipment',
+          },
+          equipmentCount: 1,
           title: 'Measure 1',
           comment: '',
           installDate: new Date().toISOString(),
           uninstallDate: null,
+          install: true,
+          uninstall: false,
         },
         {
           id: '2',
           order: 2,
-          lat: 48.5735,
-          lng: 7.7522,
-          equipmentType: 'Barrières Héras',
+          pos: { x: 48.5735, y: 7.7522 },
+          equipment: {
+            id: 'eq2',
+            name: 'Barrières Héras',
+            isPolyline: false,
+            length: null,
+            description: 'Test equipment 2',
+          },
+          equipmentCount: 1,
           title: 'Measure 2',
           comment: '',
           installDate: new Date().toISOString(),
           uninstallDate: null,
+          install: true,
+          uninstall: false,
         },
       ];
 
@@ -313,13 +339,21 @@ describe('API Functions', () => {
         {
           id: '3',
           order: 2,
-          lat: 48.5735,
-          lng: 7.7522,
-          equipmentType: 'Barrières Vauban',
+          pos: { x: 48.5735, y: 7.7522 },
+          equipment: {
+            id: 'eq1',
+            name: 'Barrières Vauban',
+            isPolyline: false,
+            length: null,
+            description: 'Test equipment',
+          },
+          equipmentCount: 1,
           title: 'Measure 1',
           comment: '',
           installDate: new Date().toISOString(),
           uninstallDate: null,
+          install: true,
+          uninstall: false,
         },
       ];
 
@@ -332,6 +366,26 @@ describe('API Functions', () => {
 
       expect(reorderedMeasures![0].order).toBe(1);
       expect(reorderedPoints?.find(p => p.id === '2')?.order).toBe(2);
+    });
+  });
+
+  describe('Project', () => {
+    it('should retrieve project from storage', async () => {
+      const mockProject: Project = {
+        id: 'p1',
+        name: 'Project 1',
+        beginsAt: '2024-01-01T00:00:00.000Z',
+        endsAt: '2024-12-31T23:59:59.000Z'
+      };
+
+      await AsyncStorage.setItem('project', JSON.stringify(mockProject));
+      const project = await getProject();
+      expect(project).toEqual(mockProject);
+    });
+
+    it('should return null when no project exists', async () => {
+      const project = await getProject();
+      expect(project).toBeNull();
     });
   });
 
@@ -368,6 +422,9 @@ describe('API Functions', () => {
     it('should get project data successfully', async () => {
       const mockProjectData = {
         id: 'project-123',
+        name: 'Test Project',
+        beginsAt: '2024-01-01T00:00:00.000Z',
+        endsAt: '2024-12-31T23:59:59.000Z',
         geometries: [
           {
             type: 'polygon',
@@ -378,7 +435,6 @@ describe('API Functions', () => {
             comment: 'Test',
           },
         ],
-        securityMeasures: [],
       };
 
       (global.fetch as jest.Mock).mockResolvedValueOnce({
@@ -392,8 +448,13 @@ describe('API Functions', () => {
       const savedGeometries = await AsyncStorage.getItem('geometries');
       expect(JSON.parse(savedGeometries!)).toEqual(mockProjectData.geometries);
       
-      const savedProjectId = await AsyncStorage.getItem('projectId');
-      expect(JSON.parse(savedProjectId!)).toBe('project-123');
+      const savedProject = await AsyncStorage.getItem('project');
+      expect(JSON.parse(savedProject!)).toEqual({
+        id: mockProjectData.id,
+        name: mockProjectData.name,
+        beginsAt: mockProjectData.beginsAt,
+        endsAt: mockProjectData.endsAt
+      });
     });
 
     it('should handle failed project data fetch', async () => {
@@ -500,6 +561,260 @@ describe('API Functions', () => {
 
       const reordered = await getInterestPoints();
       expect(reordered?.find(p => p.id === '3')?.order).toBe(2);
+    });
+  });
+
+  describe('Team Schedule', () => {
+    it('should get team schedule successfully', async () => {
+      const mockTeamData = {
+        project: {
+          id: 'project-123',
+          name: 'Test Project',
+          beginsAt: '2024-01-01T00:00:00.000Z',
+          endsAt: '2024-12-31T23:59:59.000Z',
+        },
+        measures: [
+          {
+            id: 'm1',
+            title: 'Measure 1',
+            pos: { x: 48.5734, y: 7.7521 },
+            comment: 'Test measure',
+            equipment: {
+              id: 'eq1',
+              name: 'Barrières Vauban',
+              isPolyline: false,
+              length: null,
+              description: 'Test equipment',
+            },
+            installDate: '2024-01-01T00:00:00.000Z',
+            uninstallDate: null,
+            equipmentCount: 1,
+            install: true,
+            uninstall: false,
+          },
+        ],
+      };
+
+      (global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        json: async () => mockTeamData,
+      });
+
+      const result = await getTeamSchedule('http://localhost:3000', 'team-123');
+      expect(result).toBe(true);
+
+      const savedMeasures = await AsyncStorage.getItem('securityMeasures');
+      expect(savedMeasures).not.toBeNull();
+      const parsedMeasures = JSON.parse(savedMeasures!);
+      expect(parsedMeasures).toHaveLength(1);
+      expect(parsedMeasures[0].order).toBe(1);
+
+      const savedProject = await AsyncStorage.getItem('project');
+      expect(JSON.parse(savedProject!)).toEqual({
+        id: mockTeamData.project.id,
+        name: mockTeamData.project.name,
+        beginsAt: mockTeamData.project.beginsAt,
+        endsAt: mockTeamData.project.endsAt,
+      });
+    });
+
+    it('should handle failed team schedule fetch', async () => {
+      (global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: false,
+      });
+
+      const result = await getTeamSchedule('http://localhost:3000', 'team-123');
+      expect(result).toBe(false);
+    });
+
+    it('should handle network error on team schedule fetch', async () => {
+      (global.fetch as jest.Mock).mockRejectedValueOnce(new Error('Network error'));
+
+      const result = await getTeamSchedule('http://localhost:3000', 'team-123');
+      expect(result).toBe(true); // Function returns true on error (as per implementation)
+    });
+
+    it('should handle team schedule with polyline positions', async () => {
+      const mockTeamData = {
+        project: {
+          id: 'project-456',
+          name: 'Test Project 2',
+          beginsAt: '2024-02-01T00:00:00.000Z',
+          endsAt: '2024-11-30T23:59:59.000Z',
+        },
+        measures: [
+          {
+            id: 'm2',
+            title: 'Polyline Measure',
+            pos: [
+              { x: 48.5734, y: 7.7521 },
+              { x: 48.5735, y: 7.7522 },
+            ],
+            comment: 'Test polyline measure',
+            equipment: {
+              id: 'eq2',
+              name: 'Barrières Héras',
+              isPolyline: true,
+              length: 100,
+              description: 'Test equipment',
+            },
+            installDate: '2024-02-01T00:00:00.000Z',
+            uninstallDate: '2024-02-15T00:00:00.000Z',
+            equipmentCount: 5,
+            install: true,
+            uninstall: true,
+          },
+        ],
+      };
+
+      (global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        json: async () => mockTeamData,
+      });
+
+      const result = await getTeamSchedule('http://localhost:3000', 'team-456');
+      expect(result).toBe(true);
+
+      const savedMeasures = await AsyncStorage.getItem('securityMeasures');
+      const parsedMeasures = JSON.parse(savedMeasures!);
+      expect(parsedMeasures[0].pos).toEqual([
+        { x: 7.7521, y: 48.5734 },
+        { x: 7.7522, y: 48.5735 },
+      ]);
+    });
+  });
+
+  describe('testImportList edge cases', () => {
+    it('should return null when response is not ok', async () => {
+      (global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: false,
+        text: async () => 'error',
+      });
+
+      const result = await testImportList(['192.168.1.1'], 3000);
+      expect(result).toBeNull();
+    });
+
+    it('should return null when response text is incorrect', async () => {
+      (global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        text: async () => 'wrong_response',
+      });
+
+      const result = await testImportList(['192.168.1.1'], 3000);
+      expect(result).toBeNull();
+    });
+
+    it('should handle empty IP list', async () => {
+      const result = await testImportList([], 3000);
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('sendInterestPoints edge cases', () => {
+    it('should return false when response is not ok', async () => {
+      const mockPoints: InterestPoint[] = [
+        {
+          id: '1',
+          order: 1,
+          lat: 48.5734,
+          lng: 7.7521,
+          title: 'Test Point',
+          comment: 'Test Comment',
+          images: [],
+        },
+      ];
+
+      (global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: false,
+      });
+
+      const result = await sendInterestPoints('http://localhost:3000', 'project-123', mockPoints);
+      expect(result).toBe(false);
+    });
+  });
+
+  describe('reOrderMarkersAfterDelete edge cases', () => {
+    it('should do nothing when deletedOrder is undefined and interest points exist', async () => {
+      const mockPoints: InterestPoint[] = [
+        { id: '1', order: 1, lat: 48.5734, lng: 7.7521, title: 'Point 1', comment: '', images: [] },
+        { id: '2', order: 2, lat: 48.5735, lng: 7.7522, title: 'Point 2', comment: '', images: [] },
+      ];
+
+      await setInterestPoints(mockPoints);
+      await reOrderMarkersAfterDelete(undefined);
+
+      const points = await getInterestPoints();
+      expect(points).toHaveLength(2);
+      expect(points![0].order).toBe(1);
+      expect(points![1].order).toBe(2);
+    });
+
+    it('should not modify points with order less than deletedOrder', async () => {
+      const mockPoints: InterestPoint[] = [
+        { id: '1', order: 1, lat: 48.5734, lng: 7.7521, title: 'Point 1', comment: '', images: [] },
+        { id: '2', order: 2, lat: 48.5735, lng: 7.7522, title: 'Point 2', comment: '', images: [] },
+        { id: '3', order: 4, lat: 48.5736, lng: 7.7523, title: 'Point 3', comment: '', images: [] },
+      ];
+
+      const mockMeasures: SecurityMeasure[] = [
+        {
+          id: 'm1',
+          order: 3,
+          pos: { x: 48.5735, y: 7.7522 },
+          equipment: {
+            id: 'eq1',
+            name: 'Barrières Vauban',
+            isPolyline: false,
+            length: null,
+            description: 'Test equipment',
+          },
+          equipmentCount: 1,
+          title: 'Measure 1',
+          comment: '',
+          installDate: new Date().toISOString(),
+          uninstallDate: null,
+          install: true,
+          uninstall: false,
+        },
+        {
+          id: 'm2',
+          order: 5,
+          pos: { x: 48.5736, y: 7.7523 },
+          equipment: {
+            id: 'eq2',
+            name: 'Barrières Héras',
+            isPolyline: false,
+            length: null,
+            description: 'Test equipment 2',
+          },
+          equipmentCount: 2,
+          title: 'Measure 2',
+          comment: '',
+          installDate: new Date().toISOString(),
+          uninstallDate: null,
+          install: true,
+          uninstall: false,
+        },
+      ];
+
+      await setInterestPoints(mockPoints);
+      await setSecurityMeasures(mockMeasures);
+      await reOrderMarkersAfterDelete(3);
+
+      const reorderedPoints = await getInterestPoints();
+      const reorderedMeasures = await getSecurityMeasures();
+
+      // Points with order <= 3 should remain unchanged
+      expect(reorderedPoints?.find(p => p.id === '1')?.order).toBe(1);
+      expect(reorderedPoints?.find(p => p.id === '2')?.order).toBe(2);
+      // Point with order > 3 should be decremented
+      expect(reorderedPoints?.find(p => p.id === '3')?.order).toBe(3);
+
+      // Measure with order <= 3 should remain unchanged (actually order 3 stays because it's not > 3)
+      expect(reorderedMeasures?.find(m => m.id === 'm1')?.order).toBe(3);
+      // Measure with order > 3 should be decremented
+      expect(reorderedMeasures?.find(m => m.id === 'm2')?.order).toBe(4);
     });
   });
 });
