@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, waitFor } from '@testing-library/react-native';
 
 // Mock expo-router
 const mockPush = jest.fn();
@@ -16,13 +16,17 @@ describe('ExchangeData Screen', () => {
     jest.clearAllMocks();
   });
 
-  it('should render without crashing', () => {
+  it('should render without crashing', async () => {
     const { getByText } = render(<ExchangeData />);
-    expect(getByText('Envoyer les données')).toBeTruthy();
-    expect(getByText('Récupérer les données')).toBeTruthy();
+    
+    await waitFor(() => {
+      expect(getByText('Envoyer les données')).toBeTruthy();
+      expect(getByText('Récupérer les données')).toBeTruthy();
+      expect(getByText("Récupérer le planning d'une équipe")).toBeTruthy();
+    });
   });
 
-  it('should navigate to send_data when "Envoyer les données" is pressed', () => {
+  it('should navigate to send_data when "Envoyer les données" is pressed', async () => {
     const { getByText } = render(<ExchangeData />);
     const sendButton = getByText('Envoyer les données');
     
@@ -31,7 +35,7 @@ describe('ExchangeData Screen', () => {
     expect(mockPush).toHaveBeenCalledWith('/send_data');
   });
 
-  it('should navigate to receive_data when "Récupérer les données" is pressed', () => {
+  it('should navigate to receive_data when "Récupérer les données" is pressed', async () => {
     const { getByText } = render(<ExchangeData />);
     const receiveButton = getByText('Récupérer les données');
     
@@ -40,10 +44,12 @@ describe('ExchangeData Screen', () => {
     expect(mockPush).toHaveBeenCalledWith('/receive_data');
   });
 
-  it('should render both buttons', () => {
+  it('should navigate to receive_team_schedule when "Récupérer le planning d\'une équipe" is pressed', async () => {
     const { getByText } = render(<ExchangeData />);
+    const planningButton = getByText("Récupérer le planning d'une équipe");
     
-    expect(getByText('Envoyer les données')).toBeTruthy();
-    expect(getByText('Récupérer les données')).toBeTruthy();
+    fireEvent.press(planningButton);
+    
+    expect(mockPush).toHaveBeenCalledWith('/receive_team_schedule');
   });
 });

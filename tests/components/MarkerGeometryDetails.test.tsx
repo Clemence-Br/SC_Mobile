@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import MarkerGeometryDetails from '../../components/MarkerGeometryDetails';
-import { InterestPoint, Geometry } from '../../types';
+import { InterestPoint, Geometry, SecurityMeasure } from '../../types';
 
 // Mock OpenMapButon component
 jest.mock('../../components/openMapButon', () => {
@@ -24,17 +24,24 @@ describe('MarkerGeometryDetails Component', () => {
     comment: 'Test Comment',
   };
 
-  const mockSecurityMeasure = {
+  const mockSecurityMeasure: SecurityMeasure = {
     id: 'measure-1',
     order: 1,
-    lat: 48.5734,
-    lng: 7.7521,
+    pos: { x: 7.7521, y: 48.5734 },
     title: 'Security Measure',
     comment: 'Security Comment',
-    equipmentType: 'Barrières Vauban',
+    equipment: {
+      id: 'eq1',
+      name: 'Barrières Vauban',
+      isPolyline: false,
+      length: null,
+      description: 'Test equipment',
+    },
     equipmentCount: 5,
     installDate: '2023-01-01T10:00:00.000Z',
     uninstallDate: '2023-12-31T10:00:00.000Z',
+    install: true,
+    uninstall: true,
   };
 
   const mockGeometry: Geometry = {
@@ -128,26 +135,14 @@ describe('MarkerGeometryDetails Component', () => {
           handlePrevious={mockHandlePrevious}
           handleNext={mockHandleNext}
           selectedMode="markers"
-          selectedPoint={mockSecurityMeasure as any}
+          selectedPoint={mockSecurityMeasure}
           selectedGeometry={null}
           handleDeletePoint={mockHandleDeletePoint}
         />
       );
 
-      // Security measures have equipmentType, so delete button should not appear
-      // We can verify this by checking that equipment details are shown
-      const { getByText } = render(
-        <MarkerGeometryDetails
-          handlePrevious={mockHandlePrevious}
-          handleNext={mockHandleNext}
-          selectedMode="markers"
-          selectedPoint={mockSecurityMeasure as any}
-          selectedGeometry={null}
-          handleDeletePoint={mockHandleDeletePoint}
-        />
-      );
-
-      expect(getByText(/Barrières Vauban/)).toBeTruthy();
+      // Security measures have equipment, so delete button should not appear
+      expect(queryByTestId('delete-button')).toBeNull();
     });
 
     it('should display security measure details', () => {
@@ -156,7 +151,7 @@ describe('MarkerGeometryDetails Component', () => {
           handlePrevious={mockHandlePrevious}
           handleNext={mockHandleNext}
           selectedMode="markers"
-          selectedPoint={mockSecurityMeasure as any}
+          selectedPoint={mockSecurityMeasure}
           selectedGeometry={null}
           handleDeletePoint={mockHandleDeletePoint}
         />
@@ -169,13 +164,13 @@ describe('MarkerGeometryDetails Component', () => {
     });
 
     it('should handle security measure without equipment count', () => {
-      const measureWithoutCount = { ...mockSecurityMeasure, equipmentCount: undefined };
+      const measureWithoutCount = { ...mockSecurityMeasure, equipmentCount: undefined } as any;
       const { getByText } = render(
         <MarkerGeometryDetails
           handlePrevious={mockHandlePrevious}
           handleNext={mockHandleNext}
           selectedMode="markers"
-          selectedPoint={measureWithoutCount as any}
+          selectedPoint={measureWithoutCount}
           selectedGeometry={null}
           handleDeletePoint={mockHandleDeletePoint}
         />
@@ -190,7 +185,7 @@ describe('MarkerGeometryDetails Component', () => {
           handlePrevious={mockHandlePrevious}
           handleNext={mockHandleNext}
           selectedMode="markers"
-          selectedPoint={mockSecurityMeasure as any}
+          selectedPoint={mockSecurityMeasure}
           selectedGeometry={null}
           handleDeletePoint={mockHandleDeletePoint}
         />
@@ -342,6 +337,113 @@ describe('MarkerGeometryDetails Component', () => {
 
       expect(getByText('Test Point')).toBeTruthy();
       // Empty comment should still render but be empty
+    });
+
+    it('should handle security measure with array of positions (polyline)', () => {
+      const measureWithPolylinePositions: SecurityMeasure = {
+        ...mockSecurityMeasure,
+        pos: [
+          { x: 7.7521, y: 48.5734 },
+          { x: 7.7522, y: 48.5735 },
+          { x: 7.7523, y: 48.5736 },
+        ],
+        equipment: {
+          ...mockSecurityMeasure.equipment,
+          isPolyline: true,
+        },
+      };
+
+      const { getByText } = render(
+        <MarkerGeometryDetails
+          handlePrevious={mockHandlePrevious}
+          handleNext={mockHandleNext}
+          selectedMode="markers"
+          selectedPoint={measureWithPolylinePositions}
+          selectedGeometry={null}
+          handleDeletePoint={mockHandleDeletePoint}
+        />
+      );
+
+      expect(getByText('Security Measure')).toBeTruthy();
+    });
+
+    it('should calculate center coordinates for polyline positions', () => {
+      const measureWithPolylinePositions: SecurityMeasure = {
+        id: 'measure-polyline',
+        order: 2,
+        pos: [
+          { x: 10, y: 20 },
+          { x: 30, y: 40 },
+        ],
+        title: 'Polyline Measure',
+        comment: 'Polyline Comment',
+        equipment: {
+          id: 'eq2',
+          name: 'Test Polyline Equipment',
+          isPolyline: true,
+          length: 100,
+          description: 'Test polyline equipment',
+        },
+        equipmentCount: 3,
+        installDate: '2023-06-15T10:00:00.000Z',
+        uninstallDate: null,
+        install: true,
+        uninstall: false,
+      };
+
+      const { getByText } = render(
+        <MarkerGeometryDetails
+          handlePrevious={mockHandlePrevious}
+          handleNext={mockHandleNext}
+          selectedMode="markers"
+          selectedPoint={measureWithPolylinePositions}
+          selectedGeometry={null}
+          handleDeletePoint={mockHandleDeletePoint}
+        />
+      );
+
+      // Should render without errors, center would be calculated as (20, 30)
+      expect(getByText('Polyline Measure')).toBeTruthy();
+    });
+
+    it('should handle security measure without uninstall date', () => {
+      const measureWithoutUninstallDate: SecurityMeasure = {
+        ...mockSecurityMeasure,
+        uninstallDate: null,
+        uninstall: false,
+      };
+
+      const { getByText, queryByText } = render(
+        <MarkerGeometryDetails
+          handlePrevious={mockHandlePrevious}
+          handleNext={mockHandleNext}
+          selectedMode="markers"
+          selectedPoint={measureWithoutUninstallDate}
+          selectedGeometry={null}
+          handleDeletePoint={mockHandleDeletePoint}
+        />
+      );
+
+      expect(getByText('Security Measure')).toBeTruthy();
+    });
+
+    it('should handle empty id when delete button is pressed', () => {
+      const pointWithEmptyId = { ...mockInterestPoint, id: '' };
+      const { getByTestId } = render(
+        <MarkerGeometryDetails
+          handlePrevious={mockHandlePrevious}
+          handleNext={mockHandleNext}
+          selectedMode="markers"
+          selectedPoint={pointWithEmptyId}
+          selectedGeometry={null}
+          handleDeletePoint={mockHandleDeletePoint}
+        />
+      );
+
+      const deleteButton = getByTestId('delete-button');
+      fireEvent.press(deleteButton);
+
+      expect(mockHandleDeletePoint).toHaveBeenCalledWith('');
     });
   });
 });

@@ -1,0 +1,23 @@
+import { FontAwesome6 } from "@expo/vector-icons";
+import { Stack, useRouter } from "expo-router";
+import { Pressable } from "react-native";
+
+export default function Layout() {
+  const router = useRouter();
+  return (
+    <Stack
+      screenOptions={{
+        headerRight: () => (
+          <Pressable style={{ marginRight: 10 }} onPress={() => router.push("/exchange_data")}>
+            <FontAwesome6 size={24} name="file-arrow-down" />
+          </Pressable>
+        ),
+      }}
+    >
+      <Stack.Screen
+        name="schedule"
+        options={{ animation: "none", title: "Planning", }}
+      />
+    </Stack>
+  );
+}

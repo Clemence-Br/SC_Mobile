@@ -1,6 +1,6 @@
 import React from 'react';
 import { render } from '@testing-library/react-native';
-import { InterestPoint, Geometry } from '../../types';
+import { InterestPoint, Geometry, SecurityMeasure } from '../../types';
 
 // Mock expo-asset
 jest.mock('expo-asset', () => ({
@@ -76,6 +76,19 @@ jest.mock('../../utils', () => ({
     type: 'FeatureCollection',
     features: [],
   })),
+  getCenterCoordinates: jest.fn((point: any) => {
+    if ('lat' in point && 'lng' in point) {
+      return { lat: point.lat, lng: point.lng };
+    } else if ('pos' in point) {
+      if (Array.isArray(point.pos)) {
+        const latSum = point.pos.reduce((sum: number, p: any) => sum + p.y, 0);
+        const lngSum = point.pos.reduce((sum: number, p: any) => sum + p.x, 0);
+        return { lat: latSum / point.pos.length, lng: lngSum / point.pos.length };
+      }
+      return { lat: point.pos.y, lng: point.pos.x };
+    }
+    return { lat: 0, lng: 0 };
+  }),
 }));
 
 import Map from '../../components/Map';
@@ -192,21 +205,28 @@ describe('Map Component', () => {
     });
 
     it('should render security measure with icon', () => {
-      const securityMeasure = {
+      const securityMeasure: SecurityMeasure = {
         id: 'measure-1',
         order: 1,
-        lat: 48.5734,
-        lng: 7.7521,
+        pos: { x: 7.7521, y: 48.5734 },
         title: 'Security Measure',
         comment: 'Test Comment',
-        equipmentType: 'Barrières Vauban',
+        equipment: {
+          id: 'eq1',
+          name: 'Barrières Vauban',
+          isPolyline: false,
+          length: null,
+          description: 'Test equipment',
+        },
         equipmentCount: 5,
         installDate: '2023-01-01',
         uninstallDate: '2023-12-31',
+        install: true,
+        uninstall: true,
       };
 
       const { getByTestId } = render(
-        <Map {...defaultProps} allMarkers={[securityMeasure] as any} />
+        <Map {...defaultProps} allMarkers={[securityMeasure]} />
       );
 
       expect(getByTestId('point-annotation-measure-1')).toBeTruthy();

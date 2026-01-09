@@ -60,13 +60,21 @@ describe('Interests Screen', () => {
     {
       id: '3',
       order: 3,
-      lat: 48.5736,
-      lng: 7.7523,
+      pos: {x: 48.5736, y: 7.7523},
       title: 'Security Measure 1',
       comment: 'Security Comment',
-      equipmentType: 'Barrières Vauban',
+      equipment: {
+        id: 'eq1',
+        name: 'Barrières Vauban',
+        isPolyline: false,
+        length: null,
+        description: 'Description of equipment',
+      },
+      equipmentCount: 5,
       installDate: '2024-01-03',
       uninstallDate: '2024-12-31',
+      install: true,
+      uninstall: false,
     },
   ];
 

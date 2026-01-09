@@ -125,7 +125,7 @@ describe('Utils Functions', () => {
   describe('rightProject', () => {
     it('should return true when project IDs match', async () => {
       const projectId = 'test-project-123';
-      await AsyncStorage.setItem('projectId', JSON.stringify(projectId));
+      await AsyncStorage.setItem('project', JSON.stringify({ id: projectId, name: 'Test Project' }));
 
       const result = await rightProject(projectId);
       expect(result).toBe(true);
@@ -134,7 +134,7 @@ describe('Utils Functions', () => {
     it('should return false when project IDs do not match', async () => {
       const storedId = 'project-1';
       const checkId = 'project-2';
-      await AsyncStorage.setItem('projectId', JSON.stringify(storedId));
+      await AsyncStorage.setItem('project', JSON.stringify({ id: storedId, name: 'Test Project' }));
 
       const result = await rightProject(checkId);
       expect(result).toBe(false);
@@ -318,41 +318,54 @@ describe('Utils Functions', () => {
 
   describe('formatSecurityMeasures', () => {
     it('should format security measures correctly', () => {
-      const unformattedMeasures = [
+      const unformattedMeasures: any[] = [
         {
-          posX: 48.5734,
-          posY: 7.7521,
+          id: 'm1',
+          title: 'Measure 1',
+          pos: { x: 48.5734, y: 7.7521 },
           equipment: {
+            id: 'eq1',
             name: 'Barrières Vauban',
+            isPolyline: false,
+            length: null,
+            description: 'Test equipment',
           },
           comment: 'Test measure 1',
           installDate: '2023-01-01',
           uninstallDate: null,
+          equipmentCount: 1,
+          install: true,
+          uninstall: false,
         },
         {
-          posX: 48.5735,
-          posY: 7.7522,
+          id: 'm2',
+          title: 'Measure 2',
+          pos: { x: 48.5735, y: 7.7522 },
           equipment: {
+            id: 'eq2',
             name: 'Barrières Héras',
+            isPolyline: false,
+            length: null,
+            description: 'Test equipment 2',
           },
           comment: 'Test measure 2',
           installDate: '2023-01-02',
           uninstallDate: null,
+          equipmentCount: 2,
+          install: true,
+          uninstall: false,
         },
       ];
 
       const result = formatSecurityMeasures(unformattedMeasures);
 
       expect(result).toHaveLength(2);
-      expect(result[0].lat).toBe(48.5734);
-      expect(result[0].lng).toBe(7.7521);
-      expect(result[0].equipmentType).toBe('Barrières Vauban');
+      // pos coordinates are swapped (x becomes y, y becomes x)
+      expect(result[0].pos).toEqual({ x: 7.7521, y: 48.5734 });
       expect(result[0].order).toBe(1);
       expect(result[0].comment).toBe('Test measure 1');
 
-      expect(result[1].lat).toBe(48.5735);
-      expect(result[1].lng).toBe(7.7522);
-      expect(result[1].equipmentType).toBe('Barrières Héras');
+      expect(result[1].pos).toEqual({ x: 7.7522, y: 48.5735 });
       expect(result[1].order).toBe(2);
     });
 
@@ -361,20 +374,25 @@ describe('Utils Functions', () => {
       expect(result).toHaveLength(0);
     });
 
-    it('should preserve all properties except posX, posY, and equipment', () => {
-      const unformattedMeasures = [
+    it('should preserve all properties and add order', () => {
+      const unformattedMeasures: any[] = [
         {
           id: 'measure-1',
-          posX: 48.5734,
-          posY: 7.7521,
+          title: 'Test Title',
+          pos: { x: 48.5734, y: 7.7521 },
           equipment: {
+            id: 'eq1',
             name: 'Barrières Vauban',
+            isPolyline: false,
+            length: null,
+            description: 'Test',
           },
           comment: 'Test',
-          title: 'Test Title',
           installDate: '2023-01-01',
           uninstallDate: null,
-          customField: 'custom value',
+          equipmentCount: 1,
+          install: true,
+          uninstall: false,
         },
       ];
 
@@ -384,28 +402,47 @@ describe('Utils Functions', () => {
       expect(result[0].title).toBe('Test Title');
       expect(result[0].installDate).toBe('2023-01-01');
       expect(result[0].uninstallDate).toBeNull();
-      expect((result[0] as any).customField).toBe('custom value');
-      expect((result[0] as any).posX).toBeUndefined();
-      expect((result[0] as any).posY).toBeUndefined();
-      expect((result[0] as any).equipment).toBeUndefined();
+      expect(result[0].equipment.name).toBe('Barrières Vauban');
+      expect(result[0].order).toBe(1);
     });
 
     it('should assign sequential order numbers starting from 1', () => {
-      const unformattedMeasures = [
+      const unformattedMeasures: any[] = [
         {
-          posX: 48.5734,
-          posY: 7.7521,
-          equipment: { name: 'Type 1' },
+          id: 'm1',
+          title: 'M1',
+          pos: { x: 48.5734, y: 7.7521 },
+          equipment: { id: 'eq1', name: 'Type 1', isPolyline: false, length: null, description: '' },
+          comment: '',
+          installDate: null,
+          uninstallDate: null,
+          equipmentCount: 1,
+          install: true,
+          uninstall: false,
         },
         {
-          posX: 48.5735,
-          posY: 7.7522,
-          equipment: { name: 'Type 2' },
+          id: 'm2',
+          title: 'M2',
+          pos: { x: 48.5735, y: 7.7522 },
+          equipment: { id: 'eq2', name: 'Type 2', isPolyline: false, length: null, description: '' },
+          comment: '',
+          installDate: null,
+          uninstallDate: null,
+          equipmentCount: 1,
+          install: true,
+          uninstall: false,
         },
         {
-          posX: 48.5736,
-          posY: 7.7523,
-          equipment: { name: 'Type 3' },
+          id: 'm3',
+          title: 'M3',
+          pos: { x: 48.5736, y: 7.7523 },
+          equipment: { id: 'eq3', name: 'Type 3', isPolyline: false, length: null, description: '' },
+          comment: '',
+          installDate: null,
+          uninstallDate: null,
+          equipmentCount: 1,
+          install: true,
+          uninstall: false,
         },
       ];
 
@@ -414,6 +451,31 @@ describe('Utils Functions', () => {
       expect(result[0].order).toBe(1);
       expect(result[1].order).toBe(2);
       expect(result[2].order).toBe(3);
+    });
+
+    it('should handle array of positions', () => {
+      const unformattedMeasures: any[] = [
+        {
+          id: 'm1',
+          title: 'M1',
+          pos: [{ x: 48.5734, y: 7.7521 }, { x: 48.5735, y: 7.7522 }],
+          equipment: { id: 'eq1', name: 'Type 1', isPolyline: true, length: 100, description: '' },
+          comment: '',
+          installDate: null,
+          uninstallDate: null,
+          equipmentCount: 1,
+          install: true,
+          uninstall: false,
+        },
+      ];
+
+      const result = formatSecurityMeasures(unformattedMeasures);
+
+      expect(result[0].pos).toEqual([
+        { x: 7.7521, y: 48.5734 },
+        { x: 7.7522, y: 48.5735 }
+      ]);
+      expect(result[0].order).toBe(1);
     });
   });
 });

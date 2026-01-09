@@ -1,10 +1,11 @@
-import { Text, Image, StyleSheet } from 'react-native';
+import { Text, View } from 'react-native';
 import { useMemo } from 'react';
 import { Camera, FillLayer, LineLayer, MapView, PointAnnotation, ShapeSource, UserLocation } from '@maplibre/maplibre-react-native';
 import { formatProjectGeometryToGeoJSON } from '../utils';
-import { Geometry, InterestPoint } from '../types';
+import { Geometry, InterestPoint, SecurityMeasure } from '../types';
 import { useAssets } from 'expo-asset';
 import { Feature, GeoJsonProperties, Geometry as GeoJsonGeometry} from 'geojson';
+import { getCenterCoordinates } from '../utils';
 
 // Import measure icons
 import BlocsIcon from '../assets/measures/blocs.svg';
@@ -23,14 +24,14 @@ const DEFAULT_LOCATION = {
 
 interface MapProps {
   // Data
-  allMarkers: Omit<InterestPoint, "images">[];
+  allMarkers: (Omit<InterestPoint, "images"> | SecurityMeasure)[];
   geometries: Geometry[] | null;
 
   // State
   selectedMode: "markers" | "geometries" | "create_marker";
-  selectedPoint: Omit<InterestPoint, "images"> | null;
+  selectedPoint: Omit<InterestPoint, "images"> | SecurityMeasure | null;
   selectedGeometry: Geometry | null;
-  setSelectedPoint: React.Dispatch<React.SetStateAction<Omit<InterestPoint, "images"> | null>>;
+  setSelectedPoint: React.Dispatch<React.SetStateAction<Omit<InterestPoint, "images"> | SecurityMeasure | null>>;
   setSelectedMode: React.Dispatch<React.SetStateAction<"markers" | "geometries" | "create_marker">>;
 
   // Location
@@ -86,6 +87,27 @@ export default function Map({
       longitudeDelta: (maxLng - minLng) * 1.5,
     };
   }, [selectedGeometry]);
+
+  const getRegionForPolyline = useMemo(() => {
+    if (!selectedPoint || !('equipment' in selectedPoint) || !selectedPoint.equipment.isPolyline || (selectedPoint.pos as any).length === 0) {
+      return null;
+    }
+
+    const lats = (selectedPoint.pos as any).map((p: any) => p.y);
+    const lngs = (selectedPoint.pos as any).map((p: any) => p.x);
+
+    const minLat = Math.min(...lats);
+    const maxLat = Math.max(...lats);
+    const minLng = Math.min(...lngs);
+    const maxLng = Math.max(...lngs);
+
+    return {
+      latitude: (minLat + maxLat) / 2,
+      longitude: (minLng + maxLng) / 2,
+      latitudeDelta: (maxLat - minLat) * 6,
+      longitudeDelta: (maxLng - minLng) * 6,
+    };
+  }, [selectedPoint]);
 
   const getMarkerIcon = (type: string) => {
     const iconProps = { width: 30, height: 30 };
@@ -255,17 +277,32 @@ export default function Map({
                 paddingRight: 20,
                 paddingTop: 20,
               }
+            : selectedMode === "markers" && getRegionForPolyline
+            ? {
+                ne: [
+                  getRegionForPolyline.longitude + getRegionForPolyline.longitudeDelta / 2,
+                  getRegionForPolyline.latitude + getRegionForPolyline.latitudeDelta / 2,
+                ],
+                sw: [
+                  getRegionForPolyline.longitude - getRegionForPolyline.longitudeDelta / 2,
+                  getRegionForPolyline.latitude - getRegionForPolyline.latitudeDelta / 2,
+                ],
+                paddingBottom: 20,
+                paddingLeft: 20,
+                paddingRight: 20,
+                paddingTop: 20,
+              }
             : undefined
         }
         centerCoordinate={
-          selectedMode === "geometries" && getRegionForGeometry
+          (selectedMode === "geometries" && getRegionForGeometry) || (selectedMode === "markers" && getRegionForPolyline)
             ? undefined
             : selectedMode === "create_marker" && clickedLocation
             ? [clickedLocation.lng, clickedLocation.lat-0.001]
             : [
                 selectedMode === "markers"
                   ? selectedPoint
-                    ? selectedPoint.lng
+                    ? getCenterCoordinates(selectedPoint).lng
                     : location
                     ? location.lng
                     : DEFAULT_LOCATION.longitude
@@ -274,7 +311,7 @@ export default function Map({
                   : DEFAULT_LOCATION.longitude,
                 selectedMode === "markers"
                   ? selectedPoint
-                    ? selectedPoint.lat
+                    ? getCenterCoordinates(selectedPoint).lat
                     : location
                     ? location.lat
                     : DEFAULT_LOCATION.latitude
@@ -309,20 +346,90 @@ export default function Map({
           />
         </ShapeSource>
       )}
-      {allMarkers.map((loc, index) => (
-        <PointAnnotation
-          key={loc.id}
-          id={loc.id}
-          coordinate={[loc.lng, loc.lat]}
-          anchor={{ x: 0.5, y: 1 }}
-          onSelected={() => {
-            setSelectedPoint(loc);
-            setSelectedMode("markers");
+      {allMarkers.filter((loc) => 'equipment' in loc && loc.equipment.isPolyline).length > 0 && (
+        <ShapeSource
+          id="polylineMeasuresSource"
+          shape={{
+            type: "FeatureCollection",
+            features: allMarkers
+              .filter((loc) => 'equipment' in loc && loc.equipment.isPolyline)
+              .map((loc) => {
+                const coords = (loc as any).pos.map((p: any) => [p.x, p.y]);
+                return {
+                  type: "Feature",
+                  properties: {
+                    id: loc.id,
+                  },
+                  geometry: {
+                    type: "LineString",
+                    coordinates: coords,
+                  },
+                };
+              }),
           }}
         >
-          { (loc as any).equipmentType ? getMarkerIcon((loc as any).equipmentType) : <Text style={{fontSize: 20}}>📍</Text> }
-        </PointAnnotation>
-      ))}
+          <LineLayer
+            id="polylineMeasuresLine"
+            style={{
+              lineColor: "#0000ff",
+              lineWidth: 4,
+              lineOpacity: 0.7,
+              lineCap: "round",
+              lineJoin: "round",
+            }}
+          />
+        </ShapeSource>
+      )}
+      {allMarkers.map((loc, index) => {
+        const coords = getCenterCoordinates(loc);
+        return (
+          <PointAnnotation
+            key={loc.id}
+            id={loc.id}
+            coordinate={[coords.lng, coords.lat]}
+            anchor={{ x: 0.5, y: 1 }}
+            onSelected={() => {
+              setSelectedPoint(loc);
+              setSelectedMode("markers");
+            }}
+          >
+            {'equipment' in loc ? (
+              <View 
+                style={{ width: 40, height: 40 }} 
+                collapsable={false}
+              >
+                <View style={{ 
+                  position: 'absolute', 
+                  bottom: 0, 
+                  left: 5,
+                  zIndex: 1 
+                }}>
+                  {getMarkerIcon(loc.equipment.name)}
+                </View>
+                <View style={{
+                  position: 'absolute',
+                  top: 5,
+                  right: 0,
+                  backgroundColor: '#3b82f6',
+                  borderRadius: 10,
+                  minWidth: 18,
+                  height: 18,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  borderWidth: 1.5,
+                  borderColor: 'white',
+                  zIndex: 2,
+                  elevation: 5
+                }}>
+                  <Text style={{ color: 'white', fontSize: 10, fontWeight: 'bold' }}>
+                    {loc.equipmentCount}
+                  </Text>
+                </View>
+              </View>
+            ) : <Text style={{fontSize: 20}}>📍</Text>}
+          </PointAnnotation>
+        );
+      })}
       {clickedLocation && selectedMode === "create_marker" && (
         <PointAnnotation
           key="clicked-location"

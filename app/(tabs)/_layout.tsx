@@ -1,11 +1,8 @@
 import { Tabs } from "expo-router";
 import { FontAwesome } from "@expo/vector-icons";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { Button, View } from "react-native";
-import { useRouter } from "expo-router";
 
 export default function TabLayout() {
-  const router = useRouter();
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <Tabs
@@ -28,6 +25,15 @@ export default function TabLayout() {
             title: "Points d'intérêts",
             tabBarIcon: ({ color }) => (
               <FontAwesome size={24} name="list" color={color} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="(schedule)"
+          options={{
+            title: "Planning",
+            tabBarIcon: ({ color }) => (
+              <FontAwesome size={24} name="envelope" color={color} />
             ),
           }}
         />

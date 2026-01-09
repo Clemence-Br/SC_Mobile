@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Geometry, SecurityMeasure } from "./types";
+import { Geometry, InterestPoint, SecurityMeasure } from "./types";
 import { FeatureCollection } from "geojson";
 
 export const verifieQRCodeData = (data: string) => {
@@ -17,15 +17,17 @@ export const verifieQRCodeData = (data: string) => {
   const correctPort = json.port && typeof json.port === "number";
   const uuidRegex =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-  const correctProjetId =
-    json.projectId &&
-    typeof json.projectId === "string"
+  const correctId =
+    (json.projectId &&
+    typeof json.projectId === "string") ||
+    (json.teamId &&
+    typeof json.teamId === "string");
   console.log("Vérification du QR Code:", {
     correctIpAddresses,
     correctPort,
-    correctProjetId,
+    correctId,
   });
-  if (correctIpAddresses && correctPort && correctProjetId) {
+  if (correctIpAddresses && correctPort && correctId) {
     return true;
   }
   return false;
@@ -35,12 +37,12 @@ export const rightProject = async (
   projetctId: string
 ): Promise<boolean> => {
   try {
-    const storedProjectId = await AsyncStorage.getItem("projectId");
-    if (storedProjectId === null) {
-      console.warn("No project ID found in storage.");
+    const project = await AsyncStorage.getItem("project");
+    if (project === null) {
+      console.warn("No project found in storage.");
       return false;
     }
-    return storedProjectId === JSON.stringify(projetctId);
+    return JSON.parse(project).id === projetctId;
   } catch (e) {
     console.error("Error checking project ID from storage", e);
     return false;
@@ -93,15 +95,37 @@ export const formatProjectGeometryToGeoJSON = (data: Geometry[]): FeatureCollect
   };
 };
 
-export const formatSecurityMeasures = (unformatedMeasures: any[]): SecurityMeasure[] => {
-  return unformatedMeasures.map((measure: any, index: number) => {
-    const { posX, posY, equipment, ...rest } = measure;
+export const formatSecurityMeasures = (unformatedMeasures: Omit<SecurityMeasure, "order">[]): SecurityMeasure[] => {
+  return unformatedMeasures.map((measure, index: number) => {
+    let newPos;
+    if (Array.isArray(measure.pos)) {
+      newPos = measure.pos.map((p) => ({ x: p.y, y: p.x }));
+    } else {
+      newPos = { x: measure.pos.y, y: measure.pos.x };
+    }
+
     return {
-    ...rest,
-    lat: posX,
-    lng: posY,
-    order: index + 1,
-    equipmentType: equipment.name
+      ...measure,
+      pos: newPos,
+      order: index + 1,
     };
   });
+};
+
+export const getCenterCoordinates = (point: Omit<InterestPoint, "images"> | SecurityMeasure): { lat: number; lng: number } => {
+  if ('lat' in point && 'lng' in point) {
+    return { lat: point.lat, lng: point.lng };
+  } else if ('pos' in point) {
+    let pos;
+    if(Array.isArray(point.pos)) {
+      // Take the center position if multiple positions are provided
+      const latSum = point.pos.reduce((sum, p) => sum + p.y, 0);
+      const lngSum = point.pos.reduce((sum, p) => sum + p.x, 0);
+      pos = { y: latSum / point.pos.length, x: lngSum / point.pos.length };
+    } else {
+      pos = point.pos;
+    }
+    return { lat: pos.y, lng: pos.x };
+  }
+  return { lat: 0, lng: 0 };
 };

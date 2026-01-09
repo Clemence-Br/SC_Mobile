@@ -1,13 +1,14 @@
 import { FontAwesome } from '@expo/vector-icons'
 import { View, Text, Pressable } from 'react-native'
 import OpenMapButon from './openMapButon'
-import { Geometry, InterestPoint } from '../types';
+import { Geometry, InterestPoint, SecurityMeasure } from '../types';
+import { getCenterCoordinates } from '../utils';
 
 interface MarkerGeometryDetailsProps {
   handlePrevious: () => void;
   handleNext: () => void;
   selectedMode: "markers" | "geometries";
-  selectedPoint: Omit<InterestPoint, "images"> | null;
+  selectedPoint: Omit<InterestPoint, "images"> | SecurityMeasure | null;
   selectedGeometry: Geometry | null;
   handleDeletePoint: (id: string) => void;
 }
@@ -46,7 +47,7 @@ export default function MarkerGeometryDetails({handlePrevious, handleNext, selec
             ?  selectedPoint?.title ? selectedPoint.title : `Point ${selectedPoint?.order}`
             : selectedGeometry?.comment}
         </Text>
-        {selectedMode === "markers" && selectedPoint && !(selectedPoint as any).equipmentType && <Pressable 
+        {selectedMode === "markers" && selectedPoint && !(selectedPoint as any).equipment && <Pressable 
           testID="delete-button"
           style={({ pressed }) => [
           {
@@ -61,10 +62,10 @@ export default function MarkerGeometryDetails({handlePrevious, handleNext, selec
       <Text style={{ marginTop: 5, fontSize: 14, color: '#555', textAlign: 'center' }}>{selectedMode === "markers" 
           ? selectedPoint?.comment
           : selectedGeometry?.comment}</Text>
-      {selectedMode === "markers" && selectedPoint && (selectedPoint as any).equipmentType &&
+      {selectedMode === "markers" && selectedPoint && (selectedPoint as any).equipment &&
         <>
           <Text style={{ marginTop: 5, fontSize: 14, color: '#555', textAlign: 'center' }}>
-            {(selectedPoint as any)?.equipmentType} | {(selectedPoint as any)?.equipmentCount ? (selectedPoint as any)?.equipmentCount : 'N/A'}
+            {(selectedPoint as any)?.equipment.name} | {(selectedPoint as any)?.equipmentCount ? (selectedPoint as any)?.equipmentCount : 'N/A'}
           </Text>
           <Text style={{ marginTop: 5, fontSize: 14, color: '#555', textAlign: 'center' }}>
             Installation: {(selectedPoint as any)?.installDate ? new Date((selectedPoint as any)?.installDate).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }): 'N/A'}
@@ -74,7 +75,10 @@ export default function MarkerGeometryDetails({handlePrevious, handleNext, selec
           </Text>
         </>
       }
-      {selectedMode === "markers" && selectedPoint && <OpenMapButon lat={selectedPoint.lat} lng={selectedPoint.lng} />}
+      {selectedMode === "markers" && selectedPoint && <OpenMapButon 
+        lat={'lat' in selectedPoint ? selectedPoint.lat : getCenterCoordinates(selectedPoint).lat}
+        lng={'lng' in selectedPoint ? selectedPoint.lng : getCenterCoordinates(selectedPoint).lng}
+      />}
     </View>
     <Pressable
       testID="next-button"
