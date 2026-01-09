@@ -1,4 +1,3 @@
-import { MapMarker } from "react-native-leaflet-view";
 import { InterestPoint, InterestPointForUpload, Geometry, SecurityMeasure, Team, Project } from "./types";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Crypto from "expo-crypto";

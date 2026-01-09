@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Geometry, SecurityMeasure } from "./types";
+import { Geometry, InterestPoint, SecurityMeasure } from "./types";
 import { FeatureCollection } from "geojson";
 
 export const verifieQRCodeData = (data: string) => {
@@ -110,4 +110,22 @@ export const formatSecurityMeasures = (unformatedMeasures: Omit<SecurityMeasure,
       order: index + 1,
     };
   });
+};
+
+export const getCenterCoordinates = (point: Omit<InterestPoint, "images"> | SecurityMeasure): { lat: number; lng: number } => {
+  if ('lat' in point && 'lng' in point) {
+    return { lat: point.lat, lng: point.lng };
+  } else if ('pos' in point) {
+    let pos;
+    if(Array.isArray(point.pos)) {
+      // Take the center position if multiple positions are provided
+      const latSum = point.pos.reduce((sum, p) => sum + p.y, 0);
+      const lngSum = point.pos.reduce((sum, p) => sum + p.x, 0);
+      pos = { y: latSum / point.pos.length, x: lngSum / point.pos.length };
+    } else {
+      pos = point.pos;
+    }
+    return { lat: pos.y, lng: pos.x };
+  }
+  return { lat: 0, lng: 0 };
 };

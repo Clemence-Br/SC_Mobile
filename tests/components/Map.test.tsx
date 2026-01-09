@@ -76,6 +76,19 @@ jest.mock('../../utils', () => ({
     type: 'FeatureCollection',
     features: [],
   })),
+  getCenterCoordinates: jest.fn((point: any) => {
+    if ('lat' in point && 'lng' in point) {
+      return { lat: point.lat, lng: point.lng };
+    } else if ('pos' in point) {
+      if (Array.isArray(point.pos)) {
+        const latSum = point.pos.reduce((sum: number, p: any) => sum + p.y, 0);
+        const lngSum = point.pos.reduce((sum: number, p: any) => sum + p.x, 0);
+        return { lat: latSum / point.pos.length, lng: lngSum / point.pos.length };
+      }
+      return { lat: point.pos.y, lng: point.pos.x };
+    }
+    return { lat: 0, lng: 0 };
+  }),
 }));
 
 import Map from '../../components/Map';

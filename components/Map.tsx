@@ -5,6 +5,7 @@ import { formatProjectGeometryToGeoJSON } from '../utils';
 import { Geometry, InterestPoint, SecurityMeasure } from '../types';
 import { useAssets } from 'expo-asset';
 import { Feature, GeoJsonProperties, Geometry as GeoJsonGeometry} from 'geojson';
+import { getCenterCoordinates } from '../utils';
 
 // Import measure icons
 import BlocsIcon from '../assets/measures/blocs.svg';
@@ -19,24 +20,6 @@ import VaubanBarrierIcon from '../assets/measures/vauban_barrier.svg';
 const DEFAULT_LOCATION = {
   latitude: 48.5734053,
   longitude: 7.7521113,
-};
-
-const getCoordinates = (point: Omit<InterestPoint, "images"> | SecurityMeasure): { lat: number; lng: number } => {
-  if ('lat' in point && 'lng' in point) {
-    return { lat: point.lat, lng: point.lng };
-  } else if ('pos' in point) {
-    let pos;
-    if(Array.isArray(point.pos)) {
-      // Take the center position if multiple positions are provided
-      const latSum = point.pos.reduce((sum, p) => sum + p.y, 0);
-      const lngSum = point.pos.reduce((sum, p) => sum + p.x, 0);
-      pos = { y: latSum / point.pos.length, x: lngSum / point.pos.length };
-    } else {
-      pos = point.pos;
-    }
-    return { lat: pos.y, lng: pos.x };
-  }
-  return { lat: 0, lng: 0 };
 };
 
 interface MapProps {
@@ -319,7 +302,7 @@ export default function Map({
             : [
                 selectedMode === "markers"
                   ? selectedPoint
-                    ? getCoordinates(selectedPoint).lng
+                    ? getCenterCoordinates(selectedPoint).lng
                     : location
                     ? location.lng
                     : DEFAULT_LOCATION.longitude
@@ -328,7 +311,7 @@ export default function Map({
                   : DEFAULT_LOCATION.longitude,
                 selectedMode === "markers"
                   ? selectedPoint
-                    ? getCoordinates(selectedPoint).lat
+                    ? getCenterCoordinates(selectedPoint).lat
                     : location
                     ? location.lat
                     : DEFAULT_LOCATION.latitude
@@ -398,7 +381,7 @@ export default function Map({
         </ShapeSource>
       )}
       {allMarkers.map((loc, index) => {
-        const coords = getCoordinates(loc);
+        const coords = getCenterCoordinates(loc);
         return (
           <PointAnnotation
             key={loc.id}

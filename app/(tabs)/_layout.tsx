@@ -28,6 +28,15 @@ export default function TabLayout() {
             ),
           }}
         />
+        <Tabs.Screen
+          name="(schedule)"
+          options={{
+            title: "Planning",
+            tabBarIcon: ({ color }) => (
+              <FontAwesome size={24} name="envelope" color={color} />
+            ),
+          }}
+        />
       </Tabs>
     </GestureHandlerRootView>
   );
