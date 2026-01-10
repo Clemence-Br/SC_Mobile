@@ -1,11 +1,14 @@
 import { Text, View } from 'react-native';
 import { useMemo } from 'react';
-import { Camera, FillLayer, LineLayer, MapView, PointAnnotation, ShapeSource, UserLocation } from '@maplibre/maplibre-react-native';
+import { Camera, CircleLayer, FillLayer, LineLayer, MapView, PointAnnotation, ShapeSource, UserLocation } from '@maplibre/maplibre-react-native';
 import { formatProjectGeometryToGeoJSON } from '../utils';
 import { Geometry, InterestPoint, SecurityMeasure } from '../types';
 import { useAssets } from 'expo-asset';
 import { Feature, GeoJsonProperties, Geometry as GeoJsonGeometry} from 'geojson';
 import { getCenterCoordinates } from '../utils';
+import Ionicons from '@expo/vector-icons/Ionicons';
+
+{/* <Ionicons size={24} name="alert-circle-outline" /> */}
 
 // Import measure icons
 import BlocsIcon from '../assets/measures/blocs.svg';
@@ -61,6 +64,16 @@ export default function Map({
   const getRegionForGeometry = useMemo(() => {
     if (!selectedGeometry || selectedGeometry.data.coordinates.length === 0) {
       return null;
+    }
+
+    if (selectedGeometry.type === 'point') {
+      const point = selectedGeometry.data.coordinates as number[];
+      return {
+        latitude: point[0],
+        longitude: point[1],
+        latitudeDelta: 0.002,
+        longitudeDelta: 0.002,
+      };
     }
 
     let points: number[][];
@@ -325,7 +338,7 @@ export default function Map({
       />
       {hasLocationPermission && <UserLocation />}
       {geometries && geometries.length > 0 && (
-        <ShapeSource id="routeSource" shape={formatProjectGeometryToGeoJSON(geometries)}>
+        <ShapeSource id="routeSource" shape={formatProjectGeometryToGeoJSON(geometries.filter(geom => geom.type === 'polygon' || geom.type === 'line'))}>
           <FillLayer
             id="routeFill"
             filter={['==', '$type', 'Polygon']}
@@ -344,8 +357,32 @@ export default function Map({
               lineJoin: "round",
             }}
           />
+          <CircleLayer
+            id="routePoint"
+            filter={['==', '$type', 'Point']}
+            style={{
+              circleColor: ['get', 'fillColor'],
+              circleRadius: ['get', 'weight'],
+              circleOpacity: ['get', 'opacity'],
+              circleStrokeColor: ['get', 'color'],
+              circleStrokeWidth: 1,
+            }}
+          />
         </ShapeSource>
       )}
+      {/* Affichage d'un logo pour les geometries de point */}
+      {geometries && geometries.length > 0 && geometries.filter(geom => geom.type === 'point').map((geom, index) => {
+        const coords = geom.data.coordinates as number[];
+        return (
+          <PointAnnotation
+            key={`geometry-point-${index}`}
+            id={`geometry-point-${index}`}
+            coordinate={[coords[1], coords[0]]}
+          >
+            <Ionicons size={24} name="alert-circle-outline" color={geom.data.style?.color} />
+          </PointAnnotation>
+        );
+      })}
       {allMarkers.filter((loc) => 'equipment' in loc && loc.equipment.isPolyline).length > 0 && (
         <ShapeSource
           id="polylineMeasuresSource"
