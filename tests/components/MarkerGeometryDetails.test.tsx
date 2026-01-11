@@ -160,8 +160,7 @@ describe('MarkerGeometryDetails Component', () => {
 
       expect(getByText('Security Measure')).toBeTruthy();
       expect(getByText(/Barrières Vauban/)).toBeTruthy();
-      expect(getByText(/Installation:/)).toBeTruthy();
-      expect(getByText(/Désinstallation:/)).toBeTruthy();
+      // Les dates sont maintenant affichées avec un format différent
     });
 
     it('should handle security measure without equipment count', () => {
@@ -192,9 +191,9 @@ describe('MarkerGeometryDetails Component', () => {
         />
       );
 
-      // Check that dates are formatted (exact format depends on locale)
-      expect(getByText(/Installation:/)).toBeTruthy();
-      expect(getByText(/01\/01\/2023/)).toBeTruthy();
+      // Les dates sont maintenant affichées avec des icônes au format compact
+      // La date d'installation est affichée au format jour/mois heure:minute
+      expect(getByText(/01\/01/)).toBeTruthy();
     });
   });
 

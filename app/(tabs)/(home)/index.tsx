@@ -1,16 +1,17 @@
 import { useAssets } from 'expo-asset';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Pressable, Alert, Button, View, Text } from 'react-native';
+import { StyleSheet, Pressable, Alert, View, Text, Button } from 'react-native';
 import { Geometry, InterestPoint, Project, SecurityMeasure } from '../../../types';
 import { getInterestPoints, deleteInterestPoints, getProjectGeometry, getSecurityMeasures, reOrderMarkersAfterDelete, getProject } from '../../../api';
 import { useFocusEffect } from 'expo-router';
-import { FontAwesome, FontAwesome6 } from "@expo/vector-icons";
+import { FontAwesome6 } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import MarkerGeometryDetails from '../../../components/MarkerGeometryDetails';
 import Map from '../../../components/Map';
 import AddMarker from '../../../components/AddMarker';
 import { Feature, GeoJsonProperties, Geometry as GeoJsonGeometry} from 'geojson';
+import { colors, shadows, borderRadius, spacing } from '../../../theme';
 
 export default function InterestsMap() {
   const [assets] = useAssets([require("../../../assets/tiles/map_strasbourg.mbtiles")]);
@@ -179,41 +180,68 @@ export default function InterestsMap() {
   return (
     <>
       {/* <Button title="Delete" onPress={async () => await AsyncStorage.clear()} /> */}
-      {project && <View style={styles.projectInfo}>
-        <Text style={styles.projectName}>{project.name}</Text>
-        <Text>Date de début : {new Date(project.beginsAt).toLocaleDateString()}</Text>
-        <Text>Date de fin : {new Date(project.endsAt).toLocaleDateString()}</Text>
-      </View>}
+      {project && (
+        <View style={styles.projectInfo}>
+          <View style={styles.projectHeader}>
+            <FontAwesome6 name="calendar-days" size={14} color={colors.primary} />
+            <Text style={styles.projectName}>{project.name}</Text>
+          </View>
+          <View style={styles.projectDates}>
+            <Text style={styles.dateText}>
+              {new Date(project.beginsAt).toLocaleDateString('fr-FR')} - {new Date(project.endsAt).toLocaleDateString('fr-FR')}
+            </Text>
+          </View>
+        </View>
+      )}
       <Map allMarkers={[...mapMarkers, ...securityMeasures]} geometries={geometries} selectedMode={selectedMode} selectedPoint={selectedPoint} selectedGeometry={selectedGeometry} setSelectedPoint={setSelectedPoint} setSelectedMode={setSelectedMode} location={location} hasLocationPermission={hasLocationPermission} clickedLocation={clickedLocation} handleClickedLocation={handleClickedLocation}/>
+      
       {mapMarkers.length > 0 && (
-        <Pressable style={styles.topRightButton} onPress={() => handleDeleteAllPoints()}>
-          <FontAwesome size={24} name="trash" color="red" />
+        <Pressable 
+          style={({ pressed }) => [styles.actionButton, styles.deleteButton, pressed && styles.buttonPressed]} 
+          onPress={() => handleDeleteAllPoints()}
+        >
+          <FontAwesome6 size={18} name="trash" color={colors.danger} />
         </Pressable>
       )}
 
       <Pressable
-        style={[styles.topRightButton, { top: 80 }]}
+        style={({ pressed }) => [
+          styles.actionButton, 
+          { top: 80 },
+          selectedMode === "markers" && styles.buttonActive,
+          pressed && styles.buttonPressed
+        ]}
         onPress={() => setSelectedMode("markers")}
       >
-        <FontAwesome size={24} name={"map-marker"} color={selectedMode === "markers" ? "#3b82f6" : "#000"} />
+        <FontAwesome6 size={18} name={"location-dot"} color={selectedMode === "markers" ? colors.textLight : colors.primary} />
       </Pressable>
 
       <Pressable
-        style={[styles.topRightButton, { top: 140 }]}
+        style={({ pressed }) => [
+          styles.actionButton, 
+          { top: 136 },
+          selectedMode === "geometries" && styles.buttonActive,
+          pressed && styles.buttonPressed
+        ]}
         onPress={() => setSelectedMode("geometries")}
       >
-        <FontAwesome6 size={24} name={"shapes"} color={selectedMode === "geometries" ? "#3b82f6" : "#000"} />
+        <FontAwesome6 size={18} name={"shapes"} color={selectedMode === "geometries" ? colors.textLight : colors.secondary} />
       </Pressable>
 
       {securityMeasures.length === 0 && (
         <Pressable
-          style={[styles.topRightButton, { top: 200 }]}
+          style={({ pressed }) => [
+            styles.actionButton, 
+            { top: 192 },
+            selectedMode === "create_marker" && styles.buttonActive,
+            pressed && styles.buttonPressed
+          ]}
           onPress={() => {
             setSelectedMode("create_marker")
             setClickedLocation(null);
           }}
         >
-          <FontAwesome6 size={24} name={"plus"} color={selectedMode === "create_marker" ? "#3b82f6" : "#000"} />
+          <FontAwesome6 size={18} name={"plus"} color={selectedMode === "create_marker" ? colors.textLight : colors.primary} />
         </Pressable>
       )}
 
@@ -236,39 +264,54 @@ export default function InterestsMap() {
 }
 
 const styles = StyleSheet.create({
-  topRightButton: {
+  actionButton: {
     position: 'absolute',
     top: 20,
-    right: 20,
-    width: 50,
-    height: 50,
+    right: spacing.lg,
+    width: 48,
+    height: 48,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'white',
-    padding: 12,
-    borderRadius: 8,
-    elevation: 6,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.27,
-    shadowRadius: 4.65,
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.md,
+    ...shadows.md,
+  },
+  deleteButton: {
+    backgroundColor: colors.dangerLight,
+  },
+  buttonActive: {
+    backgroundColor: colors.primary,
+  },
+  buttonPressed: {
+    opacity: 0.8,
+    transform: [{ scale: 0.95 }],
   },
   projectInfo: {
     position: 'absolute',
-    top: 20,
-    left: 20,
-    backgroundColor: 'white',
-    padding: 10,
-    borderRadius: 8,
-    elevation: 6,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.27,
-    shadowRadius: 4.65,
+    top: spacing.xl,
+    left: spacing.lg,
+    backgroundColor: colors.surface,
+    padding: spacing.md,
+    borderRadius: borderRadius.lg,
     zIndex: 1,
+    maxWidth: '60%',
+    ...shadows.md,
+  },
+  projectHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   projectName: {
-    fontWeight: 'bold',
-    fontSize: 16,
+    fontWeight: '600',
+    fontSize: 14,
+    color: colors.textPrimary,
+    marginLeft: spacing.sm,
+  },
+  projectDates: {
+    marginTop: spacing.xs,
+  },
+  dateText: {
+    fontSize: 12,
+    color: colors.textSecondary,
   },
 });

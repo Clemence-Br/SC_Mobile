@@ -1,11 +1,13 @@
-import { View, Text, Button, StyleSheet, Alert } from "react-native";
+import { View, Text, StyleSheet, Alert } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useEffect, useState } from "react";
 import { getProjectData, testImportList } from "../api";
 import { useRouter } from "expo-router";
 import { verifieQRCodeData } from "../utils";
+import { FontAwesome6 } from "@expo/vector-icons";
+import { colors, shadows, borderRadius, spacing } from "../theme";
 
-export default function SendData() {
+export default function ReceiveData() {
   const router = useRouter();
   const [permission, requestPermission] = useCameraPermissions();
   const [isScanning, setIsScanning] = useState(true);
@@ -103,17 +105,37 @@ export default function SendData() {
     <View style={styles.container}>
       {isTransmitting ? (
         <View style={styles.transmittingOverlay}>
-          <Text style={styles.transmittingText}>Transmission en cours...</Text>
+          <View style={styles.transmittingCard}>
+            <View style={styles.spinnerContainer}>
+              <FontAwesome6 name="box-archive" size={32} color={colors.secondary} />
+            </View>
+            <Text style={styles.transmittingTitle}>Réception en cours</Text>
+            <Text style={styles.transmittingSubtitle}>Téléchargement des informations du projet...</Text>
+          </View>
         </View>
       ) : (
-        <CameraView
-          style={{ width: "100%", height: "100%" }}
-          barcodeScannerSettings={{
-            barcodeTypes: ["qr"],
-          }}
-          facing="back"
-          onBarcodeScanned={handleQRCodeScanned}
-        />
+        <>
+          <CameraView
+            style={styles.camera}
+            barcodeScannerSettings={{
+              barcodeTypes: ["qr"],
+            }}
+            facing="back"
+            onBarcodeScanned={handleQRCodeScanned}
+          />
+          <View style={styles.overlay}>
+            <View style={styles.scanFrame} />
+          </View>
+          <View style={styles.instructionContainer}>
+            <View style={styles.instructionCard}>
+              <FontAwesome6 name="qrcode" size={24} color={colors.secondary} style={{ marginRight: spacing.md }} />
+              <View>
+                <Text style={styles.instructionTitle}>Scannez le QR code</Text>
+                <Text style={styles.instructionText}>Pour récupérer les informations du projet</Text>
+              </View>
+            </View>
+          </View>
+        </>
       )}
     </View>
   );
@@ -122,19 +144,79 @@ export default function SendData() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: colors.textPrimary,
+  },
+  camera: {
+    flex: 1,
+  },
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  scanFrame: {
+    width: 250,
+    height: 250,
+    borderWidth: 3,
+    borderColor: colors.secondary,
+    borderRadius: borderRadius.lg,
+    backgroundColor: 'transparent',
+  },
+  instructionContainer: {
+    position: 'absolute',
+    bottom: spacing.xxl,
+    left: spacing.lg,
+    right: spacing.lg,
+  },
+  instructionCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    padding: spacing.lg,
+    borderRadius: borderRadius.lg,
+    ...shadows.lg,
+  },
+  instructionTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  instructionText: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    marginTop: 2,
   },
   transmittingOverlay: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: "black",
+    flex: 1,
+    backgroundColor: colors.background,
     justifyContent: "center",
     alignItems: "center",
+    padding: spacing.xl,
   },
-  transmittingText: {
-    color: "white",
+  transmittingCard: {
+    backgroundColor: colors.surface,
+    padding: spacing.xxl,
+    borderRadius: borderRadius.xl,
+    alignItems: 'center',
+    ...shadows.lg,
+  },
+  spinnerContainer: {
+    width: 80,
+    height: 80,
+    borderRadius: borderRadius.round,
+    backgroundColor: colors.secondaryLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: spacing.lg,
+  },
+  transmittingTitle: {
     fontSize: 18,
+    fontWeight: '600',
+    color: colors.textPrimary,
+    marginBottom: spacing.xs,
+  },
+  transmittingSubtitle: {
+    fontSize: 14,
+    color: colors.textSecondary,
   },
 });

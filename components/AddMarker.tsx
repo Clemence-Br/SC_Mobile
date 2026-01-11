@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { View, Text, Alert, TextInput, StyleSheet, Pressable, Image, ScrollView, Button } from 'react-native';
+import { View, Text, Alert, TextInput, StyleSheet, Pressable, Image, ScrollView } from 'react-native';
 import * as ImagePicker from "expo-image-picker";
+import { FontAwesome6 } from '@expo/vector-icons';
 import { saveInterestPoint } from '../api';
+import { colors, shadows, borderRadius, spacing } from '../theme';
 
 interface AddMarkerProps {
     clickedLocation: { lat: number; lng: number } | null;
@@ -87,145 +89,201 @@ export default function AddMarker({ clickedLocation, handleSavePoint }: AddMarke
     };
 
     return (
-        <View
-            style={{
-                position: 'absolute',
-                flexDirection: 'row',
-                bottom: 20,
-                left: 20,
-                right: 20,
-                backgroundColor: '#ffffff',
-                padding: 15,
-                borderRadius: 15,
-                shadowColor: '#000',
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.25,
-                shadowRadius: 6,
-                elevation: 6,
-                alignItems: 'center',
-                justifyContent: 'space-between',
-            }}
-        >
+        <View style={styles.container}>
             {clickedLocation ? (
-                <View style={{ display: 'flex', flex: 1, alignItems: 'center' }}>
+                <View style={styles.formContainer}>
+                    <View style={styles.header}>
+                        <FontAwesome6 name="map-pin" size={16} color={colors.primary} />
+                        <Text style={styles.headerText}>Nouveau point d'intérêt</Text>
+                    </View>
+                    
                     <Text style={styles.label}>Titre</Text>
                     <TextInput
                         style={styles.input}
-                        placeholder="Titre du point d'intérêt"
-                        placeholderTextColor="#999"
+                        placeholder="Ex: Point de contrôle A"
+                        placeholderTextColor={colors.textMuted}
                         value={title}
                         onChangeText={setTitle}
                     />
+                    
                     <Text style={styles.label}>Commentaire</Text>
                     <TextInput
                         style={styles.textarea}
-                        placeholder="Votre commentaire"
-                        placeholderTextColor="#999"
+                        placeholder="Décrivez ce point..."
+                        placeholderTextColor={colors.textMuted}
                         value={comment}
                         onChangeText={setComment}
                         multiline
                         textAlignVertical="top"
                     />
-                        <View style={{ height: 120, marginBottom: 12, marginRight: 12, marginLeft: 12 }}>
-                            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center' }}>
-                                {images.map((uri, index) => (
-                                    <Pressable
-                                        key={index}
-                                        onPress={() => removeImage(index)}
-                                    >
+                    
+                    <Text style={styles.label}>Photos</Text>
+                    <View style={styles.imagesContainer}>
+                        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.imagesScroll}>
+                            {images.map((uri, index) => (
+                                <Pressable
+                                    key={index}
+                                    onPress={() => removeImage(index)}
+                                    style={styles.thumbnailContainer}
+                                >
                                     <Image
-                                        key={index}
                                         source={{ uri: uri }}
                                         style={styles.thumbnail}
                                     />
-                                    </Pressable>
-                                ))}
-                                <Pressable
-                                    style={styles.addMoreButton}
-                                    onPress={showImageOptions}
-                                >
-                                    <Text style={{ fontSize: 24, color: '#666' }}>+</Text>
+                                    <View style={styles.removeIcon}>
+                                        <FontAwesome6 name="xmark" size={10} color={colors.textLight} />
+                                    </View>
                                 </Pressable>
-                            </ScrollView>
-                        </View>
-                    <Button title="Ajouter" onPress={savePoint} />
+                            ))}
+                            <Pressable
+                                style={styles.addMoreButton}
+                                onPress={showImageOptions}
+                            >
+                                <FontAwesome6 name="plus" size={20} color={colors.textMuted} />
+                            </Pressable>
+                        </ScrollView>
+                    </View>
+                    
+                    <Pressable 
+                        style={({ pressed }) => [styles.saveButton, pressed && styles.saveButtonPressed]}
+                        onPress={savePoint}
+                    >
+                        <FontAwesome6 name="check" size={16} color={colors.textLight} style={{ marginRight: 8 }} />
+                        <Text style={styles.saveButtonText}>Ajouter le point</Text>
+                    </Pressable>
                 </View>
             ) : (
-                <Text style={{ fontSize: 16 }}>Appuyer sur la carte pour ajouter un point 📍</Text>
+                <View style={styles.placeholderContainer}>
+                    <FontAwesome6 name="hand-pointer" size={24} color={colors.primary} />
+                    <Text style={styles.placeholderText}>Appuyez sur la carte pour placer un point</Text>
+                </View>
             )}
         </View>
     );
 }
 
 const styles = StyleSheet.create({
-    label: {
-        fontWeight: "bold",
+    container: {
+        position: 'absolute',
+        bottom: spacing.xl,
+        left: spacing.lg,
+        right: spacing.lg,
+        backgroundColor: colors.surface,
+        borderRadius: borderRadius.xl,
+        ...shadows.lg,
+    },
+    formContainer: {
+        padding: spacing.lg,
+    },
+    header: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginBottom: spacing.lg,
+        paddingBottom: spacing.md,
+        borderBottomWidth: 1,
+        borderBottomColor: colors.border,
+    },
+    headerText: {
         fontSize: 16,
-        marginBottom: 8,
+        fontWeight: '600',
+        color: colors.textPrimary,
+        marginLeft: spacing.sm,
+    },
+    label: {
+        fontWeight: "600",
+        fontSize: 14,
+        color: colors.textSecondary,
+        marginBottom: spacing.xs,
     },
     input: {
-        borderColor: "gray",
         borderWidth: 1,
-        marginBottom: 12,
-        paddingHorizontal: 10,
-        paddingVertical: 8,
-        width: "80%",
-        borderRadius: 6,
+        borderColor: colors.border,
+        borderRadius: borderRadius.md,
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.sm,
+        marginBottom: spacing.md,
+        fontSize: 14,
+        color: colors.textPrimary,
+        backgroundColor: colors.background,
     },
     textarea: {
-        height: 100,
-        borderColor: "gray",
+        height: 80,
         borderWidth: 1,
-        marginBottom: 12,
-        paddingHorizontal: 10,
-        paddingVertical: 8,
-        width: "80%",
-        borderRadius: 6,
+        borderColor: colors.border,
+        borderRadius: borderRadius.md,
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.sm,
+        marginBottom: spacing.md,
+        fontSize: 14,
+        color: colors.textPrimary,
+        backgroundColor: colors.background,
+    },
+    imagesContainer: {
+        marginBottom: spacing.lg,
+    },
+    imagesScroll: {
+        alignItems: 'center',
+    },
+    thumbnailContainer: {
+        position: 'relative',
+        marginRight: spacing.md,
+        marginTop: spacing.md,
     },
     thumbnail: {
-        width: 100,
-        height: 100,
-        borderRadius: 8,
-        marginRight: 10,
+        width: 70,
+        height: 70,
+        borderRadius: borderRadius.md,
+    },
+    removeIcon: {
+        position: 'absolute',
+        top: -6,
+        right: -6,
+        width: 20,
+        height: 20,
+        borderRadius: borderRadius.round,
+        backgroundColor: colors.danger,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     addMoreButton: {
-        width: 60,
-        height: 60,
-        borderRadius: 30,
-        borderWidth: 1,
-        borderColor: '#ccc',
+        width: 70,
+        height: 70,
+        borderRadius: borderRadius.md,
+        borderWidth: 2,
+        borderColor: colors.border,
         borderStyle: 'dashed',
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: '#fafafa',
-        marginRight: 10,
+        backgroundColor: colors.background,
+        marginRight: spacing.md,
+        marginTop: spacing.md,
     },
-    imageContainer: {
-        margin: 20,
-        width: 200,
-        height: 200,
-        borderWidth: 2,
-        borderColor: "#666",
-        borderStyle: "solid",
-        borderRadius: 8,
-        justifyContent: "center",
-        alignItems: "center",
-        overflow: "hidden",
-        backgroundColor: "transparent",
+    saveButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: colors.primary,
+        paddingVertical: spacing.md,
+        borderRadius: borderRadius.md,
+        ...shadows.sm,
     },
-    imagePlaceholder: {
-        margin: 20,
-        width: 200,
-        height: 200,
-        borderWidth: 2,
-        borderColor: "#ccc",
-        borderStyle: "dashed",
-        borderRadius: 8,
-        justifyContent: "center",
-        alignItems: "center",
-        overflow: "hidden",
-        backgroundColor: "#fafafa",
+    saveButtonPressed: {
+        backgroundColor: colors.primaryDark,
+    },
+    saveButtonText: {
+        color: colors.textLight,
+        fontSize: 16,
+        fontWeight: '600',
+    },
+    placeholderContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: spacing.lg,
+    },
+    placeholderText: {
+        fontSize: 15,
+        color: colors.textSecondary,
+        marginLeft: spacing.md,
     },
 });
-
-  

@@ -25,7 +25,7 @@ describe('AddMarker Component', () => {
         <AddMarker clickedLocation={null} handleSavePoint={mockHandleSavePoint} />
       );
 
-      expect(getByText('Appuyer sur la carte pour ajouter un point 📍')).toBeTruthy();
+      expect(getByText('Appuyez sur la carte pour placer un point')).toBeTruthy();
     });
 
     it('should render form when location is clicked', () => {
@@ -35,9 +35,9 @@ describe('AddMarker Component', () => {
 
       expect(getByText('Titre')).toBeTruthy();
       expect(getByText('Commentaire')).toBeTruthy();
-      expect(getByPlaceholderText("Titre du point d'intérêt")).toBeTruthy();
-      expect(getByPlaceholderText('Votre commentaire')).toBeTruthy();
-      expect(getByText('Ajouter')).toBeTruthy();
+      expect(getByPlaceholderText('Ex: Point de contrôle A')).toBeTruthy();
+      expect(getByPlaceholderText('Décrivez ce point...')).toBeTruthy();
+      expect(getByText('Ajouter le point')).toBeTruthy();
     });
   });
 
@@ -47,7 +47,7 @@ describe('AddMarker Component', () => {
         <AddMarker clickedLocation={mockClickedLocation} handleSavePoint={mockHandleSavePoint} />
       );
 
-      const titleInput = getByPlaceholderText("Titre du point d'intérêt");
+      const titleInput = getByPlaceholderText('Ex: Point de contrôle A');
       fireEvent.changeText(titleInput, 'Test Title');
 
       expect(titleInput.props.value).toBe('Test Title');
@@ -58,7 +58,7 @@ describe('AddMarker Component', () => {
         <AddMarker clickedLocation={mockClickedLocation} handleSavePoint={mockHandleSavePoint} />
       );
 
-      const commentInput = getByPlaceholderText('Votre commentaire');
+      const commentInput = getByPlaceholderText('Décrivez ce point...');
       fireEvent.changeText(commentInput, 'Test Comment');
 
       expect(commentInput.props.value).toBe('Test Comment');
@@ -188,11 +188,11 @@ describe('AddMarker Component', () => {
       );
 
       // Fill form
-      fireEvent.changeText(getByPlaceholderText("Titre du point d'intérêt"), 'Test Point');
-      fireEvent.changeText(getByPlaceholderText('Votre commentaire'), 'Test Description');
+      fireEvent.changeText(getByPlaceholderText('Ex: Point de contrôle A'), 'Test Point');
+      fireEvent.changeText(getByPlaceholderText('Décrivez ce point...'), 'Test Description');
 
       // Press save button
-      const saveButton = getByText('Ajouter');
+      const saveButton = getByText('Ajouter le point');
       fireEvent.press(saveButton);
 
       await waitFor(() => {
@@ -228,13 +228,13 @@ describe('AddMarker Component', () => {
         <AddMarker clickedLocation={mockClickedLocation} handleSavePoint={mockHandleSavePoint} />
       );
 
-      const titleInput = getByPlaceholderText("Titre du point d'intérêt");
-      const commentInput = getByPlaceholderText('Votre commentaire');
+      const titleInput = getByPlaceholderText('Ex: Point de contrôle A');
+      const commentInput = getByPlaceholderText('Décrivez ce point...');
 
       fireEvent.changeText(titleInput, 'Test Point');
       fireEvent.changeText(commentInput, 'Test Description');
 
-      const saveButton = getByText('Ajouter');
+      const saveButton = getByText('Ajouter le point');
       fireEvent.press(saveButton);
 
       await waitFor(() => {
@@ -250,7 +250,7 @@ describe('AddMarker Component', () => {
         <AddMarker clickedLocation={mockClickedLocation} handleSavePoint={mockHandleSavePoint} />
       );
 
-      const saveButton = getByText('Ajouter');
+      const saveButton = getByText('Ajouter le point');
       fireEvent.press(saveButton);
 
       await waitFor(() => {
@@ -302,7 +302,7 @@ describe('AddMarker Component', () => {
         <AddMarker clickedLocation={mockClickedLocation} handleSavePoint={mockHandleSavePoint} />
       );
 
-      const saveButton = getByText('Ajouter');
+      const saveButton = getByText('Ajouter le point');
       fireEvent.press(saveButton);
 
       await waitFor(() => {

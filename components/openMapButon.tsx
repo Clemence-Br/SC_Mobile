@@ -1,6 +1,6 @@
-import { FontAwesome } from '@expo/vector-icons';
-import { Platform, Linking, Pressable } from 'react-native';
-
+import { FontAwesome6 } from '@expo/vector-icons';
+import { Platform, Linking, Pressable, StyleSheet } from 'react-native';
+import { colors, shadows, borderRadius, spacing } from '../theme';
 
 const startNavigation = (lat: number, lng: number) => {
   const latLng = `${lat},${lng}`;
@@ -21,14 +21,34 @@ const startNavigation = (lat: number, lng: number) => {
   Linking.openURL(url).catch(err => console.error('Impossible de lancer la navigation', err));
 };
 
-export default function OpenMapButon({lat, lng, backgroundColor}: {lat: number, lng: number, backgroundColor?: string}) {
+export default function OpenMapButon({lat, lng}: {lat: number, lng: number}) {
   return (
     <Pressable 
       testID="open-map-button"
-      style={{marginTop: 10, padding: 10, backgroundColor: backgroundColor || '#f0f0f0', borderRadius: 8, width: 45, height: 45, justifyContent: 'center', alignItems: 'center'}} 
+      style={({ pressed }) => [
+        styles.button,
+        pressed && styles.buttonPressed
+      ]}
       onPress={() => startNavigation(lat, lng)}
     >
-      <FontAwesome size={24} name="map-marker" />
+      <FontAwesome6 size={18} name="diamond-turn-right" color={colors.secondary} />
     </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  button: {
+    padding: spacing.sm,
+    backgroundColor: colors.secondaryLight,
+    borderRadius: borderRadius.md,
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+    ...shadows.sm,
+  },
+  buttonPressed: {
+    opacity: 0.8,
+    transform: [{ scale: 0.95 }],
+  },
+});

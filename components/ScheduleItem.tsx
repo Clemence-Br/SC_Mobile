@@ -1,8 +1,10 @@
-import { View, Text, Pressable } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import React from 'react';
+import { FontAwesome6 } from '@expo/vector-icons';
 import { SecurityMeasure } from '../types';
 import { getCenterCoordinates } from '../utils';
 import OpenMapButon from './openMapButon';
+import { colors, shadows, borderRadius, spacing } from '../theme';
 
 export interface ScheduleEntry {
   measure: SecurityMeasure;
@@ -30,26 +32,120 @@ export default function ScheduleItem({ entry }: ScheduleItemProps) {
 
   const isInstall = type === 'install';
   const actionLabel = isInstall ? 'Installation' : 'Désinstallation';
-  const actionColor = isInstall ? '#4CAF50' : '#F44336';
+  const actionColor = isInstall ? colors.primary : colors.danger;
+  const actionBgColor = isInstall ? colors.primaryLight : colors.dangerLight;
+  const actionIcon = isInstall ? 'screwdriver-wrench' : 'box-archive';
 
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 15, borderBottomWidth: 1, borderBottomColor: '#ccc' }}>
-      <View style={{ flex: 5 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
-          <View style={{ backgroundColor: actionColor, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 4, marginRight: 8 }}>
-            <Text style={{ color: 'white', fontSize: 12, fontWeight: 'bold' }}>{actionLabel}</Text>
-          </View>
-          <Text style={{ fontWeight: 'bold', fontSize: 16, flex: 1 }}>{measure.title}</Text>
+    <View style={styles.card}>
+      <View style={styles.cardHeader}>
+        <View style={[styles.badge, { backgroundColor: actionBgColor }]}>
+          <FontAwesome6 name={actionIcon} size={12} color={actionColor} style={{ marginRight: 6 }} />
+          <Text style={[styles.badgeText, { color: actionColor }]}>{actionLabel}</Text>
         </View>
-        <Text>{measure.comment}</Text>
-        <Text>{measure.equipment.name} | {measure.equipmentCount}</Text>
-        <Text style={{ color: '#666', marginTop: 4 }}>
-          Date : {formatDate(date)}
+        <View style={styles.dateContainer}>
+          <FontAwesome6 name="clock" size={12} color={colors.textMuted} style={{ marginRight: 4 }} />
+          <Text style={styles.dateText}>{formatDate(date)}</Text>
+        </View>
+      </View>
+      
+      <Text style={styles.title}>{measure.title}</Text>
+      
+      {measure.comment && (
+        <Text style={styles.comment}>{measure.comment}</Text>
+      )}
+      
+      <View style={styles.equipmentRow}>
+        <FontAwesome6 name="toolbox" size={14} color={colors.textSecondary} />
+        <Text style={styles.equipmentText}>
+          {measure.equipment.name} • {measure.equipmentCount} unité{measure.equipmentCount > 1 ? 's' : ''}
         </Text>
       </View>
-      <View style={{ flex: 1, alignItems: 'flex-end', paddingBottom: 10}}>
-        <OpenMapButon backgroundColor={'#cdcdcd'} lat={getCenterCoordinates(measure).lat} lng={getCenterCoordinates(measure).lng}/>
+      
+      <View style={styles.footer}>
+        <View style={styles.orderBadge}>
+          <Text style={styles.orderText}>#{measure.order}</Text>
+        </View>
+        <OpenMapButon 
+          lat={getCenterCoordinates(measure).lat} 
+          lng={getCenterCoordinates(measure).lng}
+        />
       </View>
     </View>
-  )
+  );
 }
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.lg,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
+    ...shadows.sm,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.sm,
+  },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: borderRadius.sm,
+  },
+  badgeText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  dateContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  dateText: {
+    fontSize: 12,
+    color: colors.textMuted,
+  },
+  title: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors.textPrimary,
+    marginBottom: spacing.xs,
+  },
+  comment: {
+    fontSize: 14,
+    color: colors.textSecondary,
+    marginBottom: spacing.sm,
+  },
+  equipmentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  equipmentText: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    marginLeft: spacing.sm,
+  },
+  footer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: spacing.md,
+  },
+  orderBadge: {
+    backgroundColor: colors.background,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: borderRadius.sm,
+  },
+  orderText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.textSecondary,
+  },
+});

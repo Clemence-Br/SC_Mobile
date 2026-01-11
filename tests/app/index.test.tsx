@@ -131,6 +131,7 @@ describe('InterestsMap Screen', () => {
         ],
         style: { color: '#FF0000', fillColor: '#FFAAAA', fillOpacity: 0.5 },
       },
+      isPath: false,
     },
   ];
 
@@ -258,7 +259,7 @@ describe('InterestsMap Screen', () => {
     const { getByTestId } = render(<InterestsMap />);
 
     await waitFor(() => {
-      expect(getByTestId('icon-trash')).toBeTruthy();
+      expect(getByTestId('icon6-trash')).toBeTruthy();
     });
   });
 
@@ -268,10 +269,10 @@ describe('InterestsMap Screen', () => {
     const { getByTestId } = render(<InterestsMap />);
 
     await waitFor(() => {
-      expect(getByTestId('icon-trash')).toBeTruthy();
+      expect(getByTestId('icon6-trash')).toBeTruthy();
     });
 
-    const trashButton = getByTestId('icon-trash').parent?.parent;
+    const trashButton = getByTestId('icon6-trash').parent?.parent;
     if (trashButton) {
       fireEvent.press(trashButton);
     }
@@ -290,7 +291,7 @@ describe('InterestsMap Screen', () => {
     const { getByTestId } = render(<InterestsMap />);
 
     await waitFor(() => {
-      expect(getByTestId('icon-map-marker')).toBeTruthy();
+      expect(getByTestId('icon6-location-dot')).toBeTruthy();
     });
   });
 
@@ -357,7 +358,7 @@ describe('InterestsMap Screen', () => {
     const { getByTestId } = render(<InterestsMap />);
 
     await waitFor(() => {
-      const markerButton = getByTestId('icon-map-marker').parent?.parent;
+      const markerButton = getByTestId('icon6-location-dot').parent?.parent;
       if (markerButton) {
         fireEvent.press(markerButton);
       }

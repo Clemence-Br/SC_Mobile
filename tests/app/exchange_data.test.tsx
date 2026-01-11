@@ -20,35 +20,36 @@ describe('ExchangeData Screen', () => {
     const { getByText } = render(<ExchangeData />);
     
     await waitFor(() => {
-      expect(getByText('Envoyer les données')).toBeTruthy();
-      expect(getByText('Récupérer les données')).toBeTruthy();
-      expect(getByText("Récupérer le planning d'une équipe")).toBeTruthy();
+      expect(getByText('Synchronisation des données')).toBeTruthy();
+      expect(getByText("Envoyer les points d'intérêt")).toBeTruthy();
+      expect(getByText('Récupérer les informations du projet')).toBeTruthy();
+      expect(getByText("Récupérer le planning d'équipe")).toBeTruthy();
     });
   });
 
-  it('should navigate to send_data when "Envoyer les données" is pressed', async () => {
+  it('should navigate to send_data when "Envoyer les points d\'intérêt" is pressed', async () => {
     const { getByText } = render(<ExchangeData />);
-    const sendButton = getByText('Envoyer les données');
+    const sendButton = getByText("Envoyer les points d'intérêt");
     
-    fireEvent.press(sendButton);
+    fireEvent.press(sendButton.parent?.parent || sendButton);
     
     expect(mockPush).toHaveBeenCalledWith('/send_data');
   });
 
-  it('should navigate to receive_data when "Récupérer les données" is pressed', async () => {
+  it('should navigate to receive_data when "Récupérer les informations du projet" is pressed', async () => {
     const { getByText } = render(<ExchangeData />);
-    const receiveButton = getByText('Récupérer les données');
+    const receiveButton = getByText('Récupérer les informations du projet');
     
-    fireEvent.press(receiveButton);
+    fireEvent.press(receiveButton.parent?.parent || receiveButton);
     
     expect(mockPush).toHaveBeenCalledWith('/receive_data');
   });
 
-  it('should navigate to receive_team_schedule when "Récupérer le planning d\'une équipe" is pressed', async () => {
+  it('should navigate to receive_team_schedule when "Récupérer le planning d\'équipe" is pressed', async () => {
     const { getByText } = render(<ExchangeData />);
-    const planningButton = getByText("Récupérer le planning d'une équipe");
+    const planningButton = getByText("Récupérer le planning d'équipe");
     
-    fireEvent.press(planningButton);
+    fireEvent.press(planningButton.parent?.parent || planningButton);
     
     expect(mockPush).toHaveBeenCalledWith('/receive_team_schedule');
   });

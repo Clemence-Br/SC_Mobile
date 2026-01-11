@@ -1,8 +1,10 @@
 import { useRouter, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { FlatList, Text, View, StyleSheet, Button } from "react-native";
+import { FlatList, Text, View, StyleSheet, Pressable } from "react-native";
+import { FontAwesome6 } from "@expo/vector-icons";
 import { getSecurityMeasures } from "../../../api";
 import ScheduleItem, { ScheduleEntry } from "../../../components/ScheduleItem";
+import { colors, shadows, borderRadius, spacing } from "../../../theme";
 
 export default function Schedule() {
   const router = useRouter();
@@ -54,16 +56,32 @@ export default function Schedule() {
   return (
     <View style={styles.container}>
       {entries.length === 0 ? (
-        <>
-          <Text>Pas de planning disponible</Text>
-          <Button title="Récupérer le planning d'une équipe" onPress={() => { router.push('/receive_team_schedule')}} />
-        </>
+        <View style={styles.emptyContainer}>
+          <FontAwesome6 name="calendar-xmark" size={48} color={colors.textMuted} />
+          <Text style={styles.emptyTitle}>Pas de planning disponible</Text>
+          <Text style={styles.emptyDescription}>
+            Récupérez le planning de votre équipe pour voir les tâches à effectuer
+          </Text>
+          <Pressable 
+            style={styles.primaryButton}
+            onPress={() => router.push('/receive_team_schedule')}
+          >
+            <FontAwesome6 name="qrcode" size={18} color={colors.textLight} style={{ marginRight: 8 }} />
+            <Text style={styles.primaryButtonText}>Récupérer le planning</Text>
+          </Pressable>
+        </View>
       ) : (
-        <FlatList
-          data={entries}
-          keyExtractor={(item, index) => `${item.measure.id}-${item.type}-${index}`}
-          renderItem={({ item }) => <ScheduleItem entry={item} />}
-        />
+        <>
+          <View style={styles.header}>
+            <Text style={styles.headerTitle}>{entries.length} tâche{entries.length > 1 ? 's' : ''}</Text>
+          </View>
+          <FlatList
+            data={entries}
+            keyExtractor={(item, index) => `${item.measure.id}-${item.type}-${index}`}
+            renderItem={({ item }) => <ScheduleItem entry={item} />}
+            contentContainerStyle={styles.listContent}
+          />
+        </>
       )}
     </View>
   );
@@ -72,6 +90,54 @@ export default function Schedule() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    margin: 10,
+    backgroundColor: colors.background,
+  },
+  header: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  headerTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  listContent: {
+    padding: spacing.md,
+  },
+  emptyContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.xl,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: colors.textPrimary,
+    marginTop: spacing.lg,
+  },
+  emptyDescription: {
+    fontSize: 14,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginTop: spacing.sm,
+    marginBottom: spacing.xl,
+  },
+  primaryButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.primary,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xl,
+    borderRadius: borderRadius.md,
+    ...shadows.md,
+  },
+  primaryButtonText: {
+    color: colors.textLight,
+    fontSize: 16,
+    fontWeight: '600',
   },
 });
