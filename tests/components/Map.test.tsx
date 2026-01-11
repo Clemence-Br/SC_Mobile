@@ -24,6 +24,7 @@ jest.mock('@maplibre/maplibre-react-native', () => {
     ShapeSource: ({ children, ...props }: any) => <View testID="shape-source" {...props}>{children}</View>,
     FillLayer: (props: any) => <View testID="fill-layer" {...props} />,
     LineLayer: (props: any) => <View testID="line-layer" {...props} />,
+    CircleLayer: (props: any) => <View testID="circle-layer" {...props} />,
     PointAnnotation: ({ children, ...props }: any) => <View testID={`point-annotation-${props.id}`} {...props}>{children}</View>,
   };
 });
@@ -255,6 +256,7 @@ describe('Map Component', () => {
           style: {},
         },
         comment: 'Test Polygon',
+        isPath: false,
       },
     ];
 
@@ -370,6 +372,7 @@ describe('Map Component', () => {
           style: {},
         },
         comment: 'Test Geometry',
+        isPath: false,
       };
       expect(() => render(<Map {...defaultProps} selectedGeometry={selectedGeometry} />)).not.toThrow();
     });

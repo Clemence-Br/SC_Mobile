@@ -54,6 +54,7 @@ describe('MarkerGeometryDetails Component', () => {
       style: {},
     },
     comment: 'Test Geometry',
+    isPath: false,
   };
 
   beforeEach(() => {
