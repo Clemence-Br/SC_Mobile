@@ -1,15 +1,26 @@
 import { Stack } from "expo-router";
+import { colors } from "../theme";
 
 export default function Layout() {
   return (
-    <Stack>
+    <Stack
+      screenOptions={{
+        headerStyle: {
+          backgroundColor: colors.primary,
+        },
+        headerTintColor: colors.textLight,
+        headerTitleStyle: {
+          fontWeight: 'bold',
+        },
+      }}
+    >
       <Stack.Screen
         name="(tabs)"
         options={{ animation: "none", headerShown: false }}
       />
       <Stack.Screen
         name="exchange_data"
-        options={{ animation: "none", title: "Impoter/Exporter des données" }}
+        options={{ animation: "none", title: "Importer/Exporter des données" }}
       />
       <Stack.Screen
         name="send_data"

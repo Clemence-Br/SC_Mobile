@@ -278,6 +278,8 @@ export const getTeamSchedule = async (
   teamId: string,
 ): Promise<boolean> => {
   try {
+    await AsyncStorage.clear();
+
     console.log(`Receiving team schedule data from ${baseUrl}/pull/team/${teamId}`);
     const response = await fetch(`${baseUrl}/pull/team/${teamId}`);
     

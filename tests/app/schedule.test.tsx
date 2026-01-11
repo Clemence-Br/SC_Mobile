@@ -107,7 +107,7 @@ describe('Schedule Screen', () => {
     const { getByText } = render(<Schedule />);
 
     await waitFor(() => {
-      expect(getByText("Récupérer le planning d'une équipe")).toBeTruthy();
+      expect(getByText('Récupérer le planning')).toBeTruthy();
     });
   });
 
@@ -117,7 +117,7 @@ describe('Schedule Screen', () => {
     const { getByText } = render(<Schedule />);
 
     await waitFor(() => {
-      const button = getByText("Récupérer le planning d'une équipe");
+      const button = getByText('Récupérer le planning');
       fireEvent.press(button);
     });
 

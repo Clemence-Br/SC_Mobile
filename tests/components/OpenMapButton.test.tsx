@@ -217,11 +217,13 @@ describe('OpenMapButon Component', () => {
       
       // Verify button has style props
       expect(button.props.style).toBeDefined();
-      expect(button.props.style).toMatchObject({
-        marginTop: 10,
-        padding: 10,
-        backgroundColor: '#f0f0f0',
+      // Le style utilise maintenant les valeurs du thème
+      expect(button.props.style[0]).toMatchObject({
+        padding: 8,
+        backgroundColor: '#BBDEFB',
         borderRadius: 8,
+        width: 40,
+        height: 40,
       });
     });
   });

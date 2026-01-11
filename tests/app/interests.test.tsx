@@ -94,7 +94,7 @@ describe('Interests Screen', () => {
     mockGetSecurityMeasures.mockResolvedValue([]);
 
     const { getByText } = render(<Interests />);
-    expect(getByText('Loading...')).toBeTruthy();
+    expect(getByText('Chargement...')).toBeTruthy();
   });
 
   it('should load and display interest points', async () => {
@@ -104,8 +104,8 @@ describe('Interests Screen', () => {
     const { getByText } = render(<Interests />);
 
     await waitFor(() => {
-      expect(getByText('📍 Point 1 - 1')).toBeTruthy();
-      expect(getByText('📍 Point 2 - 2')).toBeTruthy();
+      expect(getByText('Point 1')).toBeTruthy();
+      expect(getByText('Point 2')).toBeTruthy();
     });
   });
 
@@ -116,7 +116,7 @@ describe('Interests Screen', () => {
     const { getByText } = render(<Interests />);
 
     await waitFor(() => {
-      expect(getByText('📍 Security Measure 1 - 3')).toBeTruthy();
+      expect(getByText('Security Measure 1')).toBeTruthy();
     });
   });
 
@@ -127,9 +127,9 @@ describe('Interests Screen', () => {
     const { getByText } = render(<Interests />);
 
     await waitFor(() => {
-      expect(getByText('📍 Point 1 - 1')).toBeTruthy();
-      expect(getByText('📍 Point 2 - 2')).toBeTruthy();
-      expect(getByText('📍 Security Measure 1 - 3')).toBeTruthy();
+      expect(getByText('Point 1')).toBeTruthy();
+      expect(getByText('Point 2')).toBeTruthy();
+      expect(getByText('Security Measure 1')).toBeTruthy();
     });
   });
 
