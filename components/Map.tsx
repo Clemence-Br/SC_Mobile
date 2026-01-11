@@ -19,6 +19,8 @@ import PlotIcon from '../assets/measures/plot.svg';
 import QuestionIcon from '../assets/measures/question.svg';
 import SlideIcon from '../assets/measures/slide.svg';
 import VaubanBarrierIcon from '../assets/measures/vauban_barrier.svg';
+import React from 'react';
+import { FontAwesome } from '@expo/vector-icons';
 
 const DEFAULT_LOCATION = {
   latitude: 48.5734053,
@@ -370,6 +372,30 @@ export default function Map({
           />
         </ShapeSource>
       )}
+      {/* Affichage d'un  de départ et d'arrivée pour les geometries de parcours */}
+      {geometries && geometries.length > 0 && geometries.filter(geom => geom.type === 'line' && geom.isPath).map((geom, index) => {
+        const lineCoords = geom.data.coordinates as number[][];
+        const startCoords = lineCoords[0];
+        const endCoords = lineCoords[lineCoords.length - 1];
+        return (
+          <React.Fragment key={`geometry-path-${index}`}>
+            <PointAnnotation
+              key={`geometry-path-start-${index}`}
+              id={`geometry-path-start-${index}`}
+              coordinate={[startCoords[1], startCoords[0]]}
+            >
+              <FontAwesome size={24} name="circle-o" color={geom.data.style?.color} />
+            </PointAnnotation>
+            <PointAnnotation
+              key={`geometry-path-end-${index}`}
+              id={`geometry-path-end-${index}`}
+              coordinate={[endCoords[1], endCoords[0]]}
+            >
+              <Ionicons size={24} name="flag" />
+            </PointAnnotation>
+          </React.Fragment>
+        );
+      })}
       {/* Affichage d'un logo pour les geometries de point */}
       {geometries && geometries.length > 0 && geometries.filter(geom => geom.type === 'point').map((geom, index) => {
         const coords = geom.data.coordinates as number[];

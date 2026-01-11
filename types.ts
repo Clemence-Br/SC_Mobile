@@ -29,6 +29,7 @@ export type Geometry = {
     };
   };
   comment: string;
+  isPath: boolean;
 };
 
 export type Equipement = {
