@@ -1,11 +1,14 @@
 import { Text, View } from 'react-native';
 import { useMemo } from 'react';
-import { Camera, FillLayer, LineLayer, MapView, PointAnnotation, ShapeSource, UserLocation } from '@maplibre/maplibre-react-native';
+import { Camera, CircleLayer, FillLayer, LineLayer, MapView, PointAnnotation, ShapeSource, UserLocation } from '@maplibre/maplibre-react-native';
 import { formatProjectGeometryToGeoJSON } from '../utils';
 import { Geometry, InterestPoint, SecurityMeasure } from '../types';
 import { useAssets } from 'expo-asset';
 import { Feature, GeoJsonProperties, Geometry as GeoJsonGeometry} from 'geojson';
 import { getCenterCoordinates } from '../utils';
+import Ionicons from '@expo/vector-icons/Ionicons';
+
+{/* <Ionicons size={24} name="alert-circle-outline" /> */}
 
 // Import measure icons
 import BlocsIcon from '../assets/measures/blocs.svg';
@@ -16,6 +19,8 @@ import PlotIcon from '../assets/measures/plot.svg';
 import QuestionIcon from '../assets/measures/question.svg';
 import SlideIcon from '../assets/measures/slide.svg';
 import VaubanBarrierIcon from '../assets/measures/vauban_barrier.svg';
+import React from 'react';
+import { FontAwesome } from '@expo/vector-icons';
 
 const DEFAULT_LOCATION = {
   latitude: 48.5734053,
@@ -61,6 +66,16 @@ export default function Map({
   const getRegionForGeometry = useMemo(() => {
     if (!selectedGeometry || selectedGeometry.data.coordinates.length === 0) {
       return null;
+    }
+
+    if (selectedGeometry.type === 'point') {
+      const point = selectedGeometry.data.coordinates as number[];
+      return {
+        latitude: point[0],
+        longitude: point[1],
+        latitudeDelta: 0.002,
+        longitudeDelta: 0.002,
+      };
     }
 
     let points: number[][];
@@ -325,7 +340,7 @@ export default function Map({
       />
       {hasLocationPermission && <UserLocation />}
       {geometries && geometries.length > 0 && (
-        <ShapeSource id="routeSource" shape={formatProjectGeometryToGeoJSON(geometries)}>
+        <ShapeSource id="routeSource" shape={formatProjectGeometryToGeoJSON(geometries.filter(geom => geom.type === 'polygon' || geom.type === 'line'))}>
           <FillLayer
             id="routeFill"
             filter={['==', '$type', 'Polygon']}
@@ -344,8 +359,56 @@ export default function Map({
               lineJoin: "round",
             }}
           />
+          <CircleLayer
+            id="routePoint"
+            filter={['==', '$type', 'Point']}
+            style={{
+              circleColor: ['get', 'fillColor'],
+              circleRadius: ['get', 'weight'],
+              circleOpacity: ['get', 'opacity'],
+              circleStrokeColor: ['get', 'color'],
+              circleStrokeWidth: 1,
+            }}
+          />
         </ShapeSource>
       )}
+      {/* Affichage d'un  de départ et d'arrivée pour les geometries de parcours */}
+      {geometries && geometries.length > 0 && geometries.filter(geom => geom.type === 'line' && geom.isPath).map((geom, index) => {
+        const lineCoords = geom.data.coordinates as number[][];
+        const startCoords = lineCoords[0];
+        const endCoords = lineCoords[lineCoords.length - 1];
+        return (
+          <React.Fragment key={`geometry-path-${index}`}>
+            <PointAnnotation
+              key={`geometry-path-start-${index}`}
+              id={`geometry-path-start-${index}`}
+              coordinate={[startCoords[1], startCoords[0]]}
+            >
+              <FontAwesome size={24} name="circle-o" color={geom.data.style?.color} />
+            </PointAnnotation>
+            <PointAnnotation
+              key={`geometry-path-end-${index}`}
+              id={`geometry-path-end-${index}`}
+              coordinate={[endCoords[1], endCoords[0]]}
+            >
+              <Ionicons size={24} name="flag" />
+            </PointAnnotation>
+          </React.Fragment>
+        );
+      })}
+      {/* Affichage d'un logo pour les geometries de point */}
+      {geometries && geometries.length > 0 && geometries.filter(geom => geom.type === 'point').map((geom, index) => {
+        const coords = geom.data.coordinates as number[];
+        return (
+          <PointAnnotation
+            key={`geometry-point-${index}`}
+            id={`geometry-point-${index}`}
+            coordinate={[coords[1], coords[0]]}
+          >
+            <Ionicons size={24} name="alert-circle-outline" color={geom.data.style?.color} />
+          </PointAnnotation>
+        );
+      })}
       {allMarkers.filter((loc) => 'equipment' in loc && loc.equipment.isPolyline).length > 0 && (
         <ShapeSource
           id="polylineMeasuresSource"

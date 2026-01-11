@@ -59,9 +59,7 @@ export default function MarkerGeometryDetails({handlePrevious, handleNext, selec
           <FontAwesome size={24} name="trash" color="red" />
         </Pressable>}
       </View>
-      <Text style={{ marginTop: 5, fontSize: 14, color: '#555', textAlign: 'center' }}>{selectedMode === "markers" 
-          ? selectedPoint?.comment
-          : selectedGeometry?.comment}</Text>
+      {selectedMode === "markers" && selectedPoint && <Text style={{ marginTop: 5, fontSize: 14, color: '#555', textAlign: 'center' }}>{selectedPoint?.comment}</Text>}
       {selectedMode === "markers" && selectedPoint && (selectedPoint as any).equipment &&
         <>
           <Text style={{ marginTop: 5, fontSize: 14, color: '#555', textAlign: 'center' }}>

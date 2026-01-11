@@ -3,7 +3,6 @@ import React from 'react';
 import { SecurityMeasure } from '../types';
 import { getCenterCoordinates } from '../utils';
 import OpenMapButon from './openMapButon';
-import { FontAwesome } from '@expo/vector-icons';
 
 export interface ScheduleEntry {
   measure: SecurityMeasure;
@@ -35,7 +34,7 @@ export default function ScheduleItem({ entry }: ScheduleItemProps) {
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 15, borderBottomWidth: 1, borderBottomColor: '#ccc' }}>
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 5 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
           <View style={{ backgroundColor: actionColor, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 4, marginRight: 8 }}>
             <Text style={{ color: 'white', fontSize: 12, fontWeight: 'bold' }}>{actionLabel}</Text>
@@ -48,7 +47,9 @@ export default function ScheduleItem({ entry }: ScheduleItemProps) {
           Date : {formatDate(date)}
         </Text>
       </View>
-      <OpenMapButon backgroundColor={'#cdcdcd'} lat={getCenterCoordinates(measure).lat} lng={getCenterCoordinates(measure).lng}/>
+      <View style={{ flex: 1, alignItems: 'flex-end', paddingBottom: 10}}>
+        <OpenMapButon backgroundColor={'#cdcdcd'} lat={getCenterCoordinates(measure).lat} lng={getCenterCoordinates(measure).lng}/>
+      </View>
     </View>
   )
 }
