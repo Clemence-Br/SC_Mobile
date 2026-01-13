@@ -108,6 +108,7 @@ export const formatSecurityMeasures = (unformatedMeasures: Omit<SecurityMeasure,
       ...measure,
       pos: newPos,
       order: index + 1,
+      complete: false,
     };
   });
 };

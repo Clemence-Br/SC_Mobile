@@ -1,7 +1,7 @@
 // StrasEvent Theme - Couleurs et styles cohérents avec l'application web
 export const colors = {
   // Couleurs principales
-  primary: '#4CAF50',        // Vert - actions principales, succès
+  primary: '#95C11F',        // Vert - actions principales, succès
   primaryDark: '#388E3C',    // Vert foncé - hover/pressed
   primaryLight: '#C8E6C9',   // Vert clair - backgrounds
   

@@ -216,6 +216,17 @@ export const getSecurityMeasures = async (): Promise<SecurityMeasure[]> => {
   }
 }
 
+export const getSecurityMeasureById = async (measureId: string): Promise<SecurityMeasure | null> => {
+  try {
+    const existingMeasures = (await getSecurityMeasures()) || [];
+    const measure = existingMeasures.find((measure) => measure.id === measureId);
+    return measure || null;
+  } catch (e) {
+    console.error("Error reading security measure from storage", e);
+    return null;
+  }
+}
+
 export const reOrderMarkersAfterDelete = async (deletedOrder?: number) => {
   try {
     const existingPoints = (await getInterestPoints()) || [];
@@ -296,5 +307,24 @@ export const getTeamSchedule = async (
   } catch (e) {
     console.error("Error receiving project data:", e);
     return true;
+  }
+};
+
+export const updateCompleteMeasure = async (measureId: string, mode: 'install' | 'uninstall', complete: boolean) => {
+  try {
+    const existingMeasures = (await getSecurityMeasures()) || [];
+    const updatedMeasures = existingMeasures.map((measure) => {
+      if (measure.id === measureId) {
+        if (mode === 'install') {
+          return { ...measure, installComplete: complete };
+        } else {
+          return { ...measure, uninstallComplete: complete };
+        }
+      }
+      return measure;
+    });
+    await setSecurityMeasures(updatedMeasures);
+  } catch (e) {
+    console.error("Error updating complete status of security measure", e);
   }
 };

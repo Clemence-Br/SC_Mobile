@@ -52,6 +52,8 @@ export type SecurityMeasure = {
   install: boolean;
   uninstall: boolean;
   order: number;
+  installComplete: boolean;
+  uninstallComplete: boolean;
 };
 
 export type Project = {
