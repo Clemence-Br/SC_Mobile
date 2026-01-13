@@ -17,9 +17,9 @@ export type InterestPointForUpload = {
 };
 
 export type Geometry = {
-  type: "polygon" | "line" | "point";
+  type: "polygon" | "line";
   data: {
-    coordinates: number[][] | number[];
+    coordinates: number[][];
     style: {
       fillColor?: string;
       color?: string;

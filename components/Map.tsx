@@ -68,16 +68,6 @@ export default function Map({
       return null;
     }
 
-    if (selectedGeometry.type === 'point') {
-      const point = selectedGeometry.data.coordinates as number[];
-      return {
-        latitude: point[0],
-        longitude: point[1],
-        latitudeDelta: 0.002,
-        longitudeDelta: 0.002,
-      };
-    }
-
     let points: number[][];
 
     if (selectedGeometry.type === 'polygon') {
@@ -359,17 +349,6 @@ export default function Map({
               lineJoin: "round",
             }}
           />
-          <CircleLayer
-            id="routePoint"
-            filter={['==', '$type', 'Point']}
-            style={{
-              circleColor: ['get', 'fillColor'],
-              circleRadius: ['get', 'weight'],
-              circleOpacity: ['get', 'opacity'],
-              circleStrokeColor: ['get', 'color'],
-              circleStrokeWidth: 1,
-            }}
-          />
         </ShapeSource>
       )}
       {/* Affichage d'un  de départ et d'arrivée pour les geometries de parcours */}
@@ -394,19 +373,6 @@ export default function Map({
               <Ionicons size={24} name="flag" />
             </PointAnnotation>
           </React.Fragment>
-        );
-      })}
-      {/* Affichage d'un logo pour les geometries de point */}
-      {geometries && geometries.length > 0 && geometries.filter(geom => geom.type === 'point').map((geom, index) => {
-        const coords = geom.data.coordinates as number[];
-        return (
-          <PointAnnotation
-            key={`geometry-point-${index}`}
-            id={`geometry-point-${index}`}
-            coordinate={[coords[1], coords[0]]}
-          >
-            <Ionicons size={24} name="alert-circle-outline" color={geom.data.style?.color} />
-          </PointAnnotation>
         );
       })}
       {allMarkers.filter((loc) => 'equipment' in loc && loc.equipment.isPolyline).length > 0 && (
