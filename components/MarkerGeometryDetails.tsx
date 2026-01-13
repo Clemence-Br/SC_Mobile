@@ -29,13 +29,13 @@ export default function MarkerGeometryDetails({handlePrevious, handleNext, selec
       
       <View style={styles.content}>
         <View style={styles.headerRow}>
-            <Text style={[styles.title, selectedMode === "geometries" && styles.textAlign]} numberOfLines={1}>
+          <Text style={[styles.title, selectedMode === "geometries" && styles.textAlign]} numberOfLines={1}>
             {selectedMode === "markers"
               ? selectedPoint?.title ? selectedPoint.title : `Point ${selectedPoint?.order}`
-              : selectedGeometry?.comment}
+              : selectedGeometry?.title}
           </Text>
           {selectedMode === "markers" && selectedPoint && !isSecurityMeasure && (
-            <Pressable 
+            <Pressable
               testID="delete-button"
               style={({ pressed }) => [styles.deleteButton, pressed && styles.deleteButtonPressed]}
               onPress={() => handleDeletePoint(selectedPoint?.id || "")}
@@ -45,9 +45,7 @@ export default function MarkerGeometryDetails({handlePrevious, handleNext, selec
           )}
         </View>
         
-        {selectedMode === "markers" && selectedPoint && selectedPoint.comment && (
-          <Text style={[styles.comment, styles.textAlign]} numberOfLines={2}>{selectedPoint.comment}</Text>
-        )}
+        <Text style={[styles.comment, styles.textAlign]} numberOfLines={2}>{selectedMode === "markers" ? selectedPoint?.comment : selectedGeometry?.comment}</Text>
         
         {selectedMode === "markers" && isSecurityMeasure && (
           <View style={styles.securityInfo}>

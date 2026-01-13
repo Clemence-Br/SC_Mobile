@@ -28,6 +28,7 @@ export type Geometry = {
       fillOpacity?: number;
     };
   };
+  title: string;
   comment: string;
   isPath: boolean;
 };
