@@ -1,10 +1,12 @@
 import { View, Text, StyleSheet } from 'react-native';
 import React, { useState, useEffect } from 'react';
 import { FontAwesome6 } from '@expo/vector-icons';
+import { Checkbox } from 'expo-checkbox';
 import { SecurityMeasure } from '../types';
 import { getCenterCoordinates } from '../utils';
 import OpenMapButon from './openMapButon';
 import { colors, shadows, borderRadius, spacing } from '../theme';
+import { getSecurityMeasureById, updateCompleteMeasure } from '../api';
 
 export interface ScheduleEntry {
   measure: SecurityMeasure;
@@ -19,6 +21,21 @@ interface ScheduleItemProps {
 export default function ScheduleItem({ entry }: ScheduleItemProps) {
   const { measure, type, date } = entry;
   const [currentTime, setCurrentTime] = useState(Date.now());
+  const [isComplete, setIsComplete] = useState<boolean | null>(null);
+
+  const isInstall = type === 'install';
+  const actionLabel = isInstall ? 'Installation' : 'Désinstallation';
+  const actionColor = isInstall ? colors.primary : colors.danger;
+  const actionBgColor = isInstall ? colors.primaryLight : colors.dangerLight;
+  const actionIcon = isInstall ? 'screwdriver-wrench' : 'box-archive';
+
+  useEffect(() => {
+    const fetchSecurityMeasure = async () => {
+      const securityMeasure = await getSecurityMeasureById(measure.id);
+      setIsComplete(isInstall ? securityMeasure?.installComplete || false : securityMeasure?.uninstallComplete || false);
+    };
+    fetchSecurityMeasure();
+  }, [measure.id]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -49,18 +66,25 @@ export default function ScheduleItem({ entry }: ScheduleItemProps) {
     return { color: colors.textMuted, fontWeight: 'normal' };
   };
 
-  const isInstall = type === 'install';
-  const actionLabel = isInstall ? 'Installation' : 'Désinstallation';
-  const actionColor = isInstall ? colors.primary : colors.danger;
-  const actionBgColor = isInstall ? colors.primaryLight : colors.dangerLight;
-  const actionIcon = isInstall ? 'screwdriver-wrench' : 'box-archive';
+  const handleUpdateComplete = async (newValue: boolean) => {
+    setIsComplete(newValue);
+    await updateCompleteMeasure(measure.id, isInstall ? 'install' : 'uninstall', newValue);
+  };
 
   return (
-    <View style={styles.card}>
+    <View style={isComplete ? styles.cardComplete : styles.card}>
       <View style={styles.cardHeader}>
-        <View style={[styles.badge, { backgroundColor: actionBgColor }]}>
-          <FontAwesome6 name={actionIcon} size={12} color={actionColor} style={{ marginRight: 6 }} />
-          <Text style={[styles.badgeText, { color: actionColor }]}>{actionLabel}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Checkbox
+            style={styles.checkbox}
+            value={isComplete || false}
+            onValueChange={handleUpdateComplete}
+            color={isComplete ? '#3b82f6' : undefined}
+          />
+          <View style={[styles.badge, { backgroundColor: actionBgColor }]}>
+            <FontAwesome6 name={actionIcon} size={12} color={actionColor} style={{ marginRight: 6 }} />
+            <Text style={[styles.badgeText, { color: actionColor }]}>{actionLabel}</Text>
+          </View>
         </View>
         <View style={styles.dateContainer}>
           <FontAwesome6 name="clock" size={12} color={getTimeStyle(new Date(date || '')).color} style={{ marginRight: 4 }} />
@@ -102,6 +126,13 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     ...shadows.sm,
   },
+  cardComplete: {
+    backgroundColor: '#f0f0f0',
+    borderRadius: borderRadius.lg,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
+    ...shadows.sm,
+  },
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -137,6 +168,10 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.textSecondary,
     marginBottom: spacing.sm,
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
   },
   equipmentRow: {
     flexDirection: 'row',
