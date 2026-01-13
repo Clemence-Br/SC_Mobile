@@ -1,5 +1,5 @@
 import { View, Text, StyleSheet } from 'react-native';
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { SecurityMeasure } from '../types';
 import { getCenterCoordinates } from '../utils';
@@ -18,6 +18,15 @@ interface ScheduleItemProps {
 
 export default function ScheduleItem({ entry }: ScheduleItemProps) {
   const { measure, type, date } = entry;
+  const [currentTime, setCurrentTime] = useState(Date.now());
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTime(Date.now());
+    }, 60 * 1000); // Recalcule chaque minute
+
+    return () => clearInterval(interval);
+  }, []);
 
   const formatDate = (dateString: string | null) => {
     if (!dateString) return 'Non définie';
@@ -28,6 +37,16 @@ export default function ScheduleItem({ entry }: ScheduleItemProps) {
       hour: '2-digit',
       minute: '2-digit',
     });
+  };
+
+  const getTimeStyle = (time: Date): { color: string; fontWeight: 'bold' | 'normal' } => {
+    if (currentTime > time.getTime()) {
+      return { color: "#fb2c36", fontWeight: 'bold'};
+    }
+    if((time.getTime() - currentTime) <= 10 * 60 * 1000) {
+      return { color: "#f97316", fontWeight: 'normal' };
+    }
+    return { color: colors.textMuted, fontWeight: 'normal' };
   };
 
   const isInstall = type === 'install';
@@ -44,8 +63,8 @@ export default function ScheduleItem({ entry }: ScheduleItemProps) {
           <Text style={[styles.badgeText, { color: actionColor }]}>{actionLabel}</Text>
         </View>
         <View style={styles.dateContainer}>
-          <FontAwesome6 name="clock" size={12} color={colors.textMuted} style={{ marginRight: 4 }} />
-          <Text style={styles.dateText}>{formatDate(date)}</Text>
+          <FontAwesome6 name="clock" size={12} color={getTimeStyle(new Date(date || '')).color} style={{ marginRight: 4 }} />
+          <Text style={[styles.dateText, { color: getTimeStyle(new Date(date || '')).color, fontWeight: getTimeStyle(new Date(date || '')).fontWeight }]}>{formatDate(date)}</Text>
         </View>
       </View>
       
