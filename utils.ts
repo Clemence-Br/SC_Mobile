@@ -55,36 +55,28 @@ export const formatProjectGeometryToGeoJSON = (data: Geometry[]): FeatureCollect
     features: data.map((geom) => {
       let geometryObject: any;
 
-      if (geom.type === "point") {
-        const rawCoords = geom.data.coordinates as number[];
+      const rawCoords = geom.data.coordinates as number[][];
+      const swappedCoords = rawCoords.map(coord => [coord[1], coord[0]]);
+
+      if (geom.type === "polygon") {
+        if (swappedCoords.length > 0) {
+          const first = swappedCoords[0];
+          const last = swappedCoords[swappedCoords.length - 1];
+        
+          if (first[0] !== last[0] || first[1] !== last[1]) {
+            swappedCoords.push(first);
+          }
+        }
+      
         geometryObject = {
-          type: "Point",
-          coordinates: [rawCoords[1], rawCoords[0]],
+          type: "Polygon",
+          coordinates: [swappedCoords],
         };
       } else {
-        const rawCoords = geom.data.coordinates as number[][];
-        const swappedCoords = rawCoords.map(coord => [coord[1], coord[0]]);
-
-        if (geom.type === "polygon") {
-          if (swappedCoords.length > 0) {
-            const first = swappedCoords[0];
-            const last = swappedCoords[swappedCoords.length - 1];
-          
-            if (first[0] !== last[0] || first[1] !== last[1]) {
-              swappedCoords.push(first);
-            }
-          }
-        
-          geometryObject = {
-            type: "Polygon",
-            coordinates: [swappedCoords],
-          };
-        } else {
-          geometryObject = {
-            type: "LineString",
-            coordinates: swappedCoords,
-          };
-        }
+        geometryObject = {
+          type: "LineString",
+          coordinates: swappedCoords,
+        };
       }
 
       return {
