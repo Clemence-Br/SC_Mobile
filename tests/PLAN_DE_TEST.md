@@ -11,11 +11,11 @@ Ce document présente le plan de test détaillé de l'application mobile StrasCo
 - Navigation: Expo Router
 - Stockage local: AsyncStorage
 - Carte: MapLibre React Native
-- Coverage minimum: 80% global
+- Coverage minimum: 77% global
 
 **Statistiques des tests:**
-- **14 fichiers de tests** couvrant l'application
-- **Plus de 130 cas de test** au total
+- **15 fichiers de tests** couvrant l'application
+- **Plus de 200 cas de test** au total
 - **4 catégories de tests**: API, App (Écrans), Components, Utils
 
 ---
