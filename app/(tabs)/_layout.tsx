@@ -38,15 +38,6 @@ export default function TabLayout() {
           }}
         />
         <Tabs.Screen
-          name="(interests)"
-          options={{
-            title: "Points d'intérêts",
-            tabBarIcon: ({ color }) => (
-              <FontAwesome size={24} name="list" color={color} />
-            ),
-          }}
-        />
-        <Tabs.Screen
           name="(schedule)"
           options={{
             title: "Planning",

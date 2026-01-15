@@ -155,7 +155,7 @@ export default function AddMarker({ clickedLocation, handleSavePoint }: AddMarke
             ) : (
                 <View style={styles.placeholderContainer}>
                     <FontAwesome6 name="hand-pointer" size={24} color={colors.primary} />
-                    <Text style={styles.placeholderText}>Appuyez sur la carte pour placer un point</Text>
+                    <Text style={styles.placeholderText}>Maintenez appuyé pour placer un point</Text>
                 </View>
             )}
         </View>

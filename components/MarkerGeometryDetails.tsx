@@ -31,8 +31,8 @@ export default function MarkerGeometryDetails({handlePrevious, handleNext, selec
         <View style={styles.headerRow}>
           <Text style={[styles.title, selectedMode === "geometries" && styles.textAlign]} numberOfLines={1}>
             {selectedMode === "markers"
-              ? selectedPoint?.title ? selectedPoint.title : `Point ${selectedPoint?.order}`
-              : selectedGeometry?.title}
+              ? selectedPoint?.title || `Mesure ${selectedPoint?.order}`
+              : selectedGeometry?.title || "Aucun titre"}
           </Text>
           {selectedMode === "markers" && selectedPoint && !isSecurityMeasure && (
             <Pressable
@@ -45,7 +45,7 @@ export default function MarkerGeometryDetails({handlePrevious, handleNext, selec
           )}
         </View>
         
-        <Text style={[styles.comment, styles.textAlign]} numberOfLines={2}>{selectedMode === "markers" ? selectedPoint?.comment : selectedGeometry?.comment}</Text>
+        <Text style={[styles.comment, styles.textAlign]} numberOfLines={2}>{selectedMode === "markers" ? selectedPoint?.comment || "Aucun commentaire" : selectedGeometry?.comment || "Aucun commentaire"}</Text>
         
         {selectedMode === "markers" && isSecurityMeasure && (
           <View style={styles.securityInfo}>

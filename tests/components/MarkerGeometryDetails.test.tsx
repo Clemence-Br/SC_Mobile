@@ -91,7 +91,7 @@ describe('MarkerGeometryDetails Component', () => {
         />
       );
 
-      expect(getByText('Point 1')).toBeTruthy();
+      expect(getByText('Mesure 1')).toBeTruthy();
     });
 
     it('should show delete button for regular markers', () => {

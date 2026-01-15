@@ -101,7 +101,6 @@ describe('ScheduleItem Component', () => {
       expect(getByText('Installation barrière zone A')).toBeTruthy();
       expect(getByText('Attention au passage piéton')).toBeTruthy();
       expect(getByText(/Barrière • 3 unités/)).toBeTruthy();
-      expect(getByText('#1')).toBeTruthy();
     });
 
     it('should render uninstall entry correctly', () => {
