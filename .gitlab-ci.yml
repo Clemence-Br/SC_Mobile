@@ -63,13 +63,11 @@ secret-manager:
 
 build_android:
   stage: build
-  image: reactnativecommunity/react-native-android:latest
+  image: node:20-alpine
   needs:
     - secret-manager
 
   variables:
-    # Optimisation de la mémoire pour Gradle
-    GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.workers.max=4"
     # Désactive la télémétrie Expo
     EXPO_NO_TELEMETRY: "true"
 
@@ -78,7 +76,6 @@ build_android:
     paths:
       - node_modules/
       - .npm/
-      - .gradle/
 
   before_script:
     - npm install -g eas-cli
@@ -91,16 +88,10 @@ build_android:
     - npx eas whoami || echo "Not logged in, relying on token"
 
   script:
-    - echo "Démarrage du build local Android..."
+    - echo "Démarrage du build Android..."
     
-    # 4. Lancement du build en mode local
-    - npx eas build --platform android --profile preview --local --non-interactive --output=./app-${CI_COMMIT_TAG}.apk
+    # 4. Lancement du build
+    - npx eas build --platform android --profile preview --non-interactive
 
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/'
-
-
-  artifacts:
-    paths:
-      - app-${CI_COMMIT_TAG}.apk
-    expire_in: 30 days
