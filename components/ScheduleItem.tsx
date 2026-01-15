@@ -16,9 +16,10 @@ export interface ScheduleEntry {
 
 interface ScheduleItemProps {
   entry: ScheduleEntry;
+  reloadData: () => void;
 }
 
-export default function ScheduleItem({ entry }: ScheduleItemProps) {
+export default function ScheduleItem({ entry, reloadData }: ScheduleItemProps) {
   const { measure, type, date } = entry;
   const [currentTime, setCurrentTime] = useState(Date.now());
   const [isComplete, setIsComplete] = useState<boolean | null>(null);
@@ -69,6 +70,7 @@ export default function ScheduleItem({ entry }: ScheduleItemProps) {
   const handleUpdateComplete = async (newValue: boolean) => {
     setIsComplete(newValue);
     await updateCompleteMeasure(measure.id, isInstall ? 'install' : 'uninstall', newValue);
+    reloadData();
   };
 
   return (
@@ -106,9 +108,6 @@ export default function ScheduleItem({ entry }: ScheduleItemProps) {
       </View>
       
       <View style={styles.footer}>
-        <View style={styles.orderBadge}>
-          <Text style={styles.orderText}>#{measure.order}</Text>
-        </View>
         <OpenMapButon 
           lat={getCenterCoordinates(measure).lat} 
           lng={getCenterCoordinates(measure).lng}
@@ -185,7 +184,7 @@ const styles = StyleSheet.create({
   },
   footer: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     alignItems: 'center',
     borderTopWidth: 1,
     borderTopColor: colors.border,
