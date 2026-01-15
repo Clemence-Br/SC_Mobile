@@ -78,6 +78,9 @@ build_android:
       - .npm/
 
   before_script:
+    # Installation de git
+    - apk add --no-cache git
+    # 1. Installation de EAS CLI
     - npm install -g eas-cli
     
     # 2. Installation des dépendances du projet
