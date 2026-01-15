@@ -25,7 +25,7 @@ describe('AddMarker Component', () => {
         <AddMarker clickedLocation={null} handleSavePoint={mockHandleSavePoint} />
       );
 
-      expect(getByText('Appuyez sur la carte pour placer un point')).toBeTruthy();
+      expect(getByText('Maintenez appuyé pour placer un point')).toBeTruthy();
     });
 
     it('should render form when location is clicked', () => {
