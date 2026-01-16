@@ -58,14 +58,19 @@ sc_mobile/
 
 ## ⚙️ Installation
 
-### Prérequis
+### Installation de l'application
+Installez l'application Expo Go depuis le [StrasEvent - StrasCode](https://expo.dev/accounts/strascode/projects/sc_mobile/builds/d64c18a2-b00e-4312-8474-99b249a54fd6).
+
+### Installation de l'environnement de développement
+
+#### Prérequis
 
 - Node.js >= 18.x
 - npm ou yarn
 - Expo CLI (`npm install -g expo-cli`)
 - Android Studio (pour Android) ou Xcode (pour iOS)
 
-### Installation des dépendances
+#### Installation des dépendances
 
 ```bash
 # Cloner le repository
@@ -76,7 +81,7 @@ cd sc_mobile
 npm install
 ```
 
-### Configuration
+#### Configuration
 
 1. **Tuiles cartographiques** : Placez votre fichier `.mbtiles` dans `assets/tiles/`
 2. **Configuration Expo** : Vérifiez les paramètres dans `app.json`
