@@ -59,7 +59,7 @@ sc_mobile/
 ## ⚙️ Installation
 
 ### Installation de l'application
-Installez l'application Expo Go depuis le [StrasEvent - StrasCode](https://expo.dev/accounts/strascode/projects/sc_mobile/builds/d64c18a2-b00e-4312-8474-99b249a54fd6).
+Installez l'application StrasEvent depuis [StrasEvent - StrasCode](https://expo.dev/accounts/strascode/projects/sc_mobile/builds/d64c18a2-b00e-4312-8474-99b249a54fd6).
 
 ### Installation de l'environnement de développement
 
